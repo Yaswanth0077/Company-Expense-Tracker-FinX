@@ -1,0 +1,651 @@
+{
+  "data_context": "Synthetic corporate expenses only",
+  "model_version": "3.0.0",
+  "dataset_version": "1.0.0",
+  "dataset_sha256": {
+    "anomaly_ground_truth.csv": "c612bbd73c96c74846c70fa8c86f084a466859912e6167a287f84324fb90a54a",
+    "corporate_transactions.csv": "05bbd9349fe3219e4b30807a219617ad40d24b2864a4d05aded7dd1f07e7f3ca",
+    "department_budgets.csv": "eee4c91bd6879c6715480edcec6437272ef41a83534ca47134d1eb4d3f84898a",
+    "financial_intents.csv": "8a8a13d5c74e4d0d1f4197895cf808eb15592041ce3cae8abdafefab429e6a5c"
+  },
+  "random_state": 42,
+  "dependencies": {
+    "python": "3.12.6",
+    "numpy": "2.5.2",
+    "pandas": "3.0.5",
+    "scikit-learn": "1.9.0",
+    "scipy": "1.18.0",
+    "joblib": "1.5.3",
+    "seaborn": "0.13.2",
+    "matplotlib": "3.11.1"
+  },
+  "selected_parameters": {
+    "n_estimators": 150,
+    "max_samples": 512,
+    "max_features": 1.0
+  },
+  "training_seconds": 0.1958654000191018,
+  "splits": {
+    "train": {
+      "end": "2026-03-31",
+      "start": "2024-12-01",
+      "transaction_rows": 20279,
+      "expense_rows": 19959
+    },
+    "validation": {
+      "end": "2026-07-31",
+      "start": "2026-04-01",
+      "transaction_rows": 5024,
+      "expense_rows": 4944
+    },
+    "test": {
+      "end": "2026-11-30",
+      "start": "2026-08-01",
+      "transaction_rows": 5096,
+      "expense_rows": 5016
+    }
+  },
+  "feature_schema": [
+    "department",
+    "category",
+    "amount_inr",
+    "log_amount",
+    "day_of_week",
+    "month",
+    "dept_prior_count",
+    "dept_prior_log_mean",
+    "dept_log_amount_delta",
+    "dept_category_prior_count",
+    "dept_category_log_amount_delta",
+    "dept_count_7d",
+    "dept_count_30d",
+    "dept_spend_30d",
+    "dept_category_count_30d",
+    "vendor_prior_count",
+    "vendor_count_7d",
+    "vendor_count_30d",
+    "vendor_recency_days",
+    "unseen_vendor",
+    "unseen_vendor_in_dept",
+    "rare_vendor_30d",
+    "potential_duplicate_7d",
+    "limited_history"
+  ],
+  "history_cutoff": "2026-03-31",
+  "risk_thresholds": {
+    "Medium": 0.48368676047401465,
+    "High": 0.4949394393425145,
+    "Critical": 0.5269870939877886
+  },
+  "selection_rule": "Maximum validation F2 within 5% review cap; ties use average precision across candidates.",
+  "risk_rule": "Medium begins at the validation 90th percentile, capped below High; High is the validation alert threshold; Critical begins at the validation 99.5th percentile, subject to exceeding High.",
+  "review_limit_rule": "Top 2% of each scored split, rounded up; stable input order breaks score ties.",
+  "validation": {
+    "precision": 0.045454545454545456,
+    "recall": 0.09166666666666666,
+    "f1": 0.06077348066298342,
+    "f2": 0.07617728531855955,
+    "roc_auc": 0.51553862631288,
+    "average_precision": 0.035474782717317854,
+    "confusion_matrix": [
+      [
+        4593,
+        231
+      ],
+      [
+        109,
+        11
+      ]
+    ],
+    "false_positives": 231,
+    "false_negatives": 109,
+    "true_positives": 11,
+    "true_negatives": 4593,
+    "alerts": 242,
+    "alert_fraction": 0.04894822006472492,
+    "review_limit": 99,
+    "precision_at_review_limit": 0.030303030303030304,
+    "by_anomaly_type": {
+      "abnormal_spending_frequency": {
+        "flagged": 0,
+        "count": 24,
+        "detection_rate": 0.0
+      },
+      "duplicate_payment": {
+        "flagged": 1,
+        "count": 24,
+        "detection_rate": 0.041666666666666664
+      },
+      "unexpected_department_category": {
+        "flagged": 0,
+        "count": 24,
+        "detection_rate": 0.0
+      },
+      "unusual_vendor": {
+        "flagged": 8,
+        "count": 24,
+        "detection_rate": 0.3333333333333333
+      },
+      "unusually_large_expense": {
+        "flagged": 2,
+        "count": 24,
+        "detection_rate": 0.08333333333333333
+      }
+    }
+  },
+  "test": {
+    "precision": 0.04387990762124711,
+    "recall": 0.15833333333333333,
+    "f1": 0.06871609403254973,
+    "f2": 0.10405257393209201,
+    "roc_auc": 0.5007863562091502,
+    "average_precision": 0.03225319987864032,
+    "confusion_matrix": [
+      [
+        4482,
+        414
+      ],
+      [
+        101,
+        19
+      ]
+    ],
+    "false_positives": 414,
+    "false_negatives": 101,
+    "true_positives": 19,
+    "true_negatives": 4482,
+    "alerts": 433,
+    "alert_fraction": 0.0863237639553429,
+    "review_limit": 101,
+    "precision_at_review_limit": 0.07920792079207921,
+    "by_anomaly_type": {
+      "abnormal_spending_frequency": {
+        "flagged": 0,
+        "count": 24,
+        "detection_rate": 0.0
+      },
+      "duplicate_payment": {
+        "flagged": 3,
+        "count": 24,
+        "detection_rate": 0.125
+      },
+      "unexpected_department_category": {
+        "flagged": 1,
+        "count": 24,
+        "detection_rate": 0.041666666666666664
+      },
+      "unusual_vendor": {
+        "flagged": 11,
+        "count": 24,
+        "detection_rate": 0.4583333333333333
+      },
+      "unusually_large_expense": {
+        "flagged": 4,
+        "count": 24,
+        "detection_rate": 0.16666666666666666
+      }
+    }
+  },
+  "configurations": [
+    {
+      "parameters": {
+        "n_estimators": 100,
+        "max_samples": 256,
+        "max_features": 1.0
+      },
+      "training_seconds": 0.1791520999977365,
+      "threshold": 0.4930236716439245,
+      "validation": {
+        "precision": 0.04216867469879518,
+        "recall": 0.058333333333333334,
+        "f1": 0.04895104895104895,
+        "f2": 0.05417956656346749,
+        "roc_auc": 0.5114168739635158,
+        "average_precision": 0.0360917729065692,
+        "confusion_matrix": [
+          [
+            4665,
+            159
+          ],
+          [
+            113,
+            7
+          ]
+        ],
+        "false_positives": 159,
+        "false_negatives": 113,
+        "true_positives": 7,
+        "true_negatives": 4665,
+        "alerts": 166,
+        "alert_fraction": 0.03357605177993527,
+        "review_limit": 99,
+        "precision_at_review_limit": 0.050505050505050504,
+        "by_anomaly_type": {
+          "abnormal_spending_frequency": {
+            "flagged": 0,
+            "count": 24,
+            "detection_rate": 0.0
+          },
+          "duplicate_payment": {
+            "flagged": 0,
+            "count": 24,
+            "detection_rate": 0.0
+          },
+          "unexpected_department_category": {
+            "flagged": 0,
+            "count": 24,
+            "detection_rate": 0.0
+          },
+          "unusual_vendor": {
+            "flagged": 5,
+            "count": 24,
+            "detection_rate": 0.20833333333333334
+          },
+          "unusually_large_expense": {
+            "flagged": 2,
+            "count": 24,
+            "detection_rate": 0.08333333333333333
+          }
+        }
+      }
+    },
+    {
+      "parameters": {
+        "n_estimators": 150,
+        "max_samples": 512,
+        "max_features": 1.0
+      },
+      "training_seconds": 0.1958654000191018,
+      "threshold": 0.4949394393425145,
+      "validation": {
+        "precision": 0.045454545454545456,
+        "recall": 0.09166666666666666,
+        "f1": 0.06077348066298342,
+        "f2": 0.07617728531855955,
+        "roc_auc": 0.51553862631288,
+        "average_precision": 0.035474782717317854,
+        "confusion_matrix": [
+          [
+            4593,
+            231
+          ],
+          [
+            109,
+            11
+          ]
+        ],
+        "false_positives": 231,
+        "false_negatives": 109,
+        "true_positives": 11,
+        "true_negatives": 4593,
+        "alerts": 242,
+        "alert_fraction": 0.04894822006472492,
+        "review_limit": 99,
+        "precision_at_review_limit": 0.030303030303030304,
+        "by_anomaly_type": {
+          "abnormal_spending_frequency": {
+            "flagged": 0,
+            "count": 24,
+            "detection_rate": 0.0
+          },
+          "duplicate_payment": {
+            "flagged": 1,
+            "count": 24,
+            "detection_rate": 0.041666666666666664
+          },
+          "unexpected_department_category": {
+            "flagged": 0,
+            "count": 24,
+            "detection_rate": 0.0
+          },
+          "unusual_vendor": {
+            "flagged": 8,
+            "count": 24,
+            "detection_rate": 0.3333333333333333
+          },
+          "unusually_large_expense": {
+            "flagged": 2,
+            "count": 24,
+            "detection_rate": 0.08333333333333333
+          }
+        }
+      }
+    },
+    {
+      "parameters": {
+        "n_estimators": 150,
+        "max_samples": 512,
+        "max_features": 0.7
+      },
+      "training_seconds": 0.4383862999966368,
+      "threshold": 0.4951041561794383,
+      "validation": {
+        "precision": 0.0392156862745098,
+        "recall": 0.06666666666666667,
+        "f1": 0.04938271604938271,
+        "f2": 0.05847953216374269,
+        "roc_auc": 0.493425234936429,
+        "average_precision": 0.03329850674761455,
+        "confusion_matrix": [
+          [
+            4628,
+            196
+          ],
+          [
+            112,
+            8
+          ]
+        ],
+        "false_positives": 196,
+        "false_negatives": 112,
+        "true_positives": 8,
+        "true_negatives": 4628,
+        "alerts": 204,
+        "alert_fraction": 0.0412621359223301,
+        "review_limit": 99,
+        "precision_at_review_limit": 0.04040404040404041,
+        "by_anomaly_type": {
+          "abnormal_spending_frequency": {
+            "flagged": 0,
+            "count": 24,
+            "detection_rate": 0.0
+          },
+          "duplicate_payment": {
+            "flagged": 0,
+            "count": 24,
+            "detection_rate": 0.0
+          },
+          "unexpected_department_category": {
+            "flagged": 0,
+            "count": 24,
+            "detection_rate": 0.0
+          },
+          "unusual_vendor": {
+            "flagged": 6,
+            "count": 24,
+            "detection_rate": 0.25
+          },
+          "unusually_large_expense": {
+            "flagged": 2,
+            "count": 24,
+            "detection_rate": 0.08333333333333333
+          }
+        }
+      }
+    },
+    {
+      "parameters": {
+        "n_estimators": 200,
+        "max_samples": 1024,
+        "max_features": 0.85
+      },
+      "training_seconds": 0.6561622000299394,
+      "threshold": 0.48990127356555874,
+      "validation": {
+        "precision": 0.040983606557377046,
+        "recall": 0.08333333333333333,
+        "f1": 0.054945054945054944,
+        "f2": 0.06906077348066299,
+        "roc_auc": 0.49780092592592595,
+        "average_precision": 0.035073161886234265,
+        "confusion_matrix": [
+          [
+            4590,
+            234
+          ],
+          [
+            110,
+            10
+          ]
+        ],
+        "false_positives": 234,
+        "false_negatives": 110,
+        "true_positives": 10,
+        "true_negatives": 4590,
+        "alerts": 244,
+        "alert_fraction": 0.049352750809061485,
+        "review_limit": 99,
+        "precision_at_review_limit": 0.04040404040404041,
+        "by_anomaly_type": {
+          "abnormal_spending_frequency": {
+            "flagged": 0,
+            "count": 24,
+            "detection_rate": 0.0
+          },
+          "duplicate_payment": {
+            "flagged": 2,
+            "count": 24,
+            "detection_rate": 0.08333333333333333
+          },
+          "unexpected_department_category": {
+            "flagged": 0,
+            "count": 24,
+            "detection_rate": 0.0
+          },
+          "unusual_vendor": {
+            "flagged": 6,
+            "count": 24,
+            "detection_rate": 0.25
+          },
+          "unusually_large_expense": {
+            "flagged": 2,
+            "count": 24,
+            "detection_rate": 0.08333333333333333
+          }
+        }
+      }
+    }
+  ],
+  "baseline": {
+    "name": "Historical department/category log-amount median / IQR",
+    "training_seconds": 0.008253599982708693,
+    "threshold": 1.5536657738883597,
+    "validation": {
+      "precision": 0.04918032786885246,
+      "recall": 0.1,
+      "f1": 0.06593406593406594,
+      "f2": 0.08287292817679558,
+      "roc_auc": 0.5665094665561083,
+      "average_precision": 0.0382268022767858,
+      "confusion_matrix": [
+        [
+          4592,
+          232
+        ],
+        [
+          108,
+          12
+        ]
+      ],
+      "false_positives": 232,
+      "false_negatives": 108,
+      "true_positives": 12,
+      "true_negatives": 4592,
+      "alerts": 244,
+      "alert_fraction": 0.049352750809061485,
+      "review_limit": 99,
+      "precision_at_review_limit": 0.06060606060606061,
+      "by_anomaly_type": {
+        "abnormal_spending_frequency": {
+          "flagged": 0,
+          "count": 24,
+          "detection_rate": 0.0
+        },
+        "duplicate_payment": {
+          "flagged": 2,
+          "count": 24,
+          "detection_rate": 0.08333333333333333
+        },
+        "unexpected_department_category": {
+          "flagged": 2,
+          "count": 24,
+          "detection_rate": 0.08333333333333333
+        },
+        "unusual_vendor": {
+          "flagged": 1,
+          "count": 24,
+          "detection_rate": 0.041666666666666664
+        },
+        "unusually_large_expense": {
+          "flagged": 7,
+          "count": 24,
+          "detection_rate": 0.2916666666666667
+        }
+      }
+    },
+    "test": {
+      "precision": 0.04838709677419355,
+      "recall": 0.1,
+      "f1": 0.06521739130434782,
+      "f2": 0.08241758241758242,
+      "roc_auc": 0.5484238834422658,
+      "average_precision": 0.038510232383346436,
+      "confusion_matrix": [
+        [
+          4660,
+          236
+        ],
+        [
+          108,
+          12
+        ]
+      ],
+      "false_positives": 236,
+      "false_negatives": 108,
+      "true_positives": 12,
+      "true_negatives": 4660,
+      "alerts": 248,
+      "alert_fraction": 0.049441786283891544,
+      "review_limit": 101,
+      "precision_at_review_limit": 0.07920792079207921,
+      "by_anomaly_type": {
+        "abnormal_spending_frequency": {
+          "flagged": 0,
+          "count": 24,
+          "detection_rate": 0.0
+        },
+        "duplicate_payment": {
+          "flagged": 2,
+          "count": 24,
+          "detection_rate": 0.08333333333333333
+        },
+        "unexpected_department_category": {
+          "flagged": 0,
+          "count": 24,
+          "detection_rate": 0.0
+        },
+        "unusual_vendor": {
+          "flagged": 0,
+          "count": 24,
+          "detection_rate": 0.0
+        },
+        "unusually_large_expense": {
+          "flagged": 10,
+          "count": 24,
+          "detection_rate": 0.4166666666666667
+        }
+      }
+    }
+  },
+  "latency": {
+    "median_ms": 8.64,
+    "p95_ms": 9.231639999999999,
+    "requests": 35,
+    "history": "rolling snapshot at the end of validation"
+  },
+  "sample_predictions": [
+    {
+      "scenario": "Routine cloud bill",
+      "transaction": {
+        "date": "2026-04-01",
+        "department": "IT Infrastructure",
+        "category": "Cloud and Infrastructure",
+        "vendor": "Cindervale Bridge",
+        "amount_inr": 9500.0
+      },
+      "anomaly_score": 0.4494186466540347,
+      "anomaly_flag": false,
+      "risk_level": "Low",
+      "supporting_indicators": [
+        "Amount is about 3.5x the historical log-scale reference for this expense."
+      ],
+      "recommended_review_action": "No immediate review."
+    },
+    {
+      "scenario": "Unusually large cloud bill",
+      "transaction": {
+        "date": "2026-04-01",
+        "department": "IT Infrastructure",
+        "category": "Cloud and Infrastructure",
+        "vendor": "Cindervale Bridge",
+        "amount_inr": 850000.0
+      },
+      "anomaly_score": 0.4925974156990937,
+      "anomaly_flag": false,
+      "risk_level": "Medium",
+      "supporting_indicators": [
+        "Amount is about 317.0x the historical log-scale reference for this expense."
+      ],
+      "recommended_review_action": "Monitor with routine expense sampling."
+    },
+    {
+      "scenario": "Potential repeat payment",
+      "transaction": {
+        "department": "Sales",
+        "category": "Software and Licenses",
+        "vendor": "Bramblevex Yard",
+        "amount_inr": 685.17,
+        "date": "2026-04-01"
+      },
+      "anomaly_score": 0.4321869092271635,
+      "anomaly_flag": false,
+      "risk_level": "Low",
+      "supporting_indicators": [
+        "Same vendor, department, category and amount appeared on a prior day within 7 days.",
+        "Amount is about 0.43x the historical log-scale reference for this expense."
+      ],
+      "recommended_review_action": "Compare both invoices and payment references before taking action."
+    },
+    {
+      "scenario": "First payment to a new vendor",
+      "transaction": {
+        "date": "2026-04-01",
+        "department": "IT Infrastructure",
+        "category": "Cloud and Infrastructure",
+        "vendor": "Fictional Northwind Billing",
+        "amount_inr": 9500.0
+      },
+      "anomaly_score": 0.5410282982804128,
+      "anomaly_flag": true,
+      "risk_level": "Critical",
+      "supporting_indicators": [
+        "Vendor has no earlier recorded expenses.",
+        "Amount is about 3.5x the historical log-scale reference for this expense."
+      ],
+      "recommended_review_action": "Verify vendor onboarding, the invoice and payment authorization."
+    },
+    {
+      "scenario": "Cold start",
+      "transaction": {
+        "date": "2026-04-01",
+        "department": "IT Infrastructure",
+        "category": "Cloud and Infrastructure",
+        "vendor": "Cindervale Bridge",
+        "amount_inr": 9500.0
+      },
+      "anomaly_score": 0.572684443838493,
+      "anomaly_flag": true,
+      "risk_level": "Critical",
+      "supporting_indicators": [
+        "Vendor has no earlier recorded expenses.",
+        "Fewer than five earlier expenses for this department and category."
+      ],
+      "recommended_review_action": "Verify the invoice and establish a spending history before relying on the score."
+    }
+  ],
+  "limitations": [
+    "Date-only records require strictly prior-day features; same-day duplicates and bursts cannot be recognized from order or timing.",
+    "Cumulative activity and new vendor rates shift over time. Validation workload and risk bands may drift.",
+    "Anomaly labels were injected. Neither anomaly scores nor risk levels are fraud probabilities."
+  ]
+}

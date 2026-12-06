@@ -1,0 +1,99 @@
+{
+  "model_version": "5.0.0",
+  "dataset_version": "1.0.0",
+  "seed": 42,
+  "dataset_sha256": "8a8a13d5c74e4d0d1f4197895cf808eb15592041ce3cae8abdafefab429e6a5c",
+  "data_context": "Synthetic paraphrase-family holdout",
+  "model": "Word and character TF-IDF with Logistic Regression",
+  "parameters": {
+    "word_ngrams": [
+      1,
+      2
+    ],
+    "character_ngrams": [
+      3,
+      5
+    ],
+    "C": 4.0,
+    "max_iter": 1000
+  },
+  "versions": {
+    "python": "3.12.6",
+    "numpy": "2.5.2",
+    "pandas": "3.0.5",
+    "scikit-learn": "1.9.0",
+    "scipy": "1.18.0",
+    "joblib": "1.5.3"
+  },
+  "splits": {
+    "train": {
+      "rows": 1352,
+      "families": 52
+    },
+    "validation": {
+      "rows": 338,
+      "families": 13
+    },
+    "test": {
+      "rows": 338,
+      "families": 13
+    }
+  },
+  "confidence_threshold": null,
+  "threshold_target_accuracy": 0.65,
+  "minimum_validation_acceptances": 30,
+  "validation": {
+    "accuracy": 0.15976331360946747,
+    "macro_f1": 0.10451092117758784,
+    "per_class_recall": {
+      "anomaly_review": 0.0,
+      "budget_status": 0.07692307692307693,
+      "category_breakdown": 0.0,
+      "department_spending": 1.0,
+      "expense_forecasting": 0.0,
+      "financial_recommendations": 0.0,
+      "monthly_comparison": 0.0,
+      "operating_surplus": 0.0,
+      "out_of_scope": 0.0,
+      "overspending_risk": 0.0,
+      "top_expenses": 1.0,
+      "total_expenses": 0.0,
+      "total_revenue": 0.0
+    },
+    "fallback": {
+      "accepted": 0,
+      "abstained": 338,
+      "coverage": 0.0,
+      "accuracy_when_accepted": null
+    }
+  },
+  "test": {
+    "accuracy": 0.4408284023668639,
+    "macro_f1": 0.402788554433787,
+    "per_class_recall": {
+      "anomaly_review": 0.038461538461538464,
+      "budget_status": 0.9615384615384616,
+      "category_breakdown": 1.0,
+      "department_spending": 0.07692307692307693,
+      "expense_forecasting": 0.0,
+      "financial_recommendations": 0.7692307692307693,
+      "monthly_comparison": 0.5,
+      "operating_surplus": 0.3076923076923077,
+      "out_of_scope": 1.0,
+      "overspending_risk": 0.0,
+      "top_expenses": 1.0,
+      "total_expenses": 0.07692307692307693,
+      "total_revenue": 0.0
+    },
+    "fallback": {
+      "accepted": 0,
+      "abstained": 338,
+      "coverage": 0.0,
+      "accuracy_when_accepted": null
+    }
+  },
+  "limitations": [
+    "Each intent validation/test split has only one synthetic family.",
+    "Probabilities rank intent confidence and do not establish reliability on real questions."
+  ]
+}

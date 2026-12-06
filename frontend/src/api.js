@@ -1,37 +1,20 @@
-const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(
-  /\/+$/,
-  '',
-)
-const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '')
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || ''
+import { signIn } from './auth'
 
-async function signIn(email, password) {
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-    throw new Error('Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to enable real mode.')
-  }
-
-  let response
+export function resolveApiBase(configured, production) {
+  const value = configured?.trim() || (production ? '' : 'http://localhost:8000')
   try {
-    response = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: SUPABASE_ANON_KEY,
-      },
-      body: JSON.stringify({ email, password }),
-    })
+    const parsed = new URL(value)
+    if (!['http:', 'https:'].includes(parsed.protocol) || parsed.pathname !== '/' ||
+        parsed.username || parsed.password || parsed.search || parsed.hash) return ''
+    return parsed.origin
   } catch {
-    throw new Error('Could not reach Supabase Auth. Check the Supabase URL and network.')
+    return ''
   }
-
-  const data = await response.json().catch(() => null)
-  if (!response.ok || !data?.access_token) {
-    throw new Error(data?.msg || data?.message || 'Supabase sign-in failed.')
-  }
-  return data
 }
 
+const API_URL = resolveApiBase(import.meta.env.VITE_API_URL, import.meta.env.PROD)
 async function request(path, options = {}) {
+  if (!API_URL) throw new Error('Set VITE_API_URL to the FinX API origin and rebuild the frontend.')
   let response
   try {
     response = await fetch(`${API_URL}${path}`, {
@@ -64,7 +47,58 @@ function queryString(params) {
   return new URLSearchParams(params).toString()
 }
 
+const organizationHeaders = ({ token, organization }) => ({
+  Authorization: `Bearer ${token}`,
+  'X-FinX-Organization': organization,
+})
+
+function companyRequest(workspace, path, method = 'GET', data) {
+  return request('/api/company' + path, {
+    method, headers: organizationHeaders(workspace),
+    ...(data === undefined ? {} : { body: JSON.stringify(data) }),
+  })
+}
+
 export const api = {
+  companyConfig: (workspace) => companyRequest(workspace, '/config'),
+  companyOverview: (workspace, month) => companyRequest(workspace, '/overview?' + queryString({ month })),
+  companyReport: (workspace, month) => companyRequest(workspace, '/report?' + queryString({ month })),
+  companyTransactions: (month, workspace) => companyRequest(workspace, '/transactions?' + queryString({ month })),
+  companySave: (workspace, id, data) => companyRequest(workspace, id ? '/transactions/' + encodeURIComponent(id) : '/transactions', id ? 'PUT' : 'POST', data),
+  companyDelete: (workspace, id) => companyRequest(workspace, '/transactions/' + encodeURIComponent(id), 'DELETE'),
+  companyBudget: (workspace, data) => companyRequest(workspace, '/budgets', 'PUT', data),
+  companyAnalyst: (workspace, data) => companyRequest(workspace, '/analyst', 'POST', data),
+  companyScenario: (workspace, data) => companyRequest(workspace, '/what-if', 'POST', data),
+  companyPredictions: (workspace, month, department_id) => companyRequest(workspace, '/predictions?' + queryString({ month, department_id })),
+  companyImportTemplate: () => API_URL ? API_URL + '/api/company/import/template' : '',
+  companyImportPreview: (workspace, content) => companyRequest(workspace, '/import/preview', 'POST', { content }),
+  companyImportConfirm: (workspace, content, confirmation) => companyRequest(workspace, '/import/confirm', 'POST', { content, confirmation }),
+  demoConfig: () => request('/api/demo/config'),
+  demoOverview: (month) => request(`/api/demo/overview?${queryString({ month })}`),
+  demoTransactions: (month) => request(`/api/demo/transactions?${queryString({ month })}`),
+  demoDepartments: (month) => request(`/api/demo/departments?${queryString({ month })}`),
+  demoReport: (month) => request(`/api/demo/report?${queryString({ month })}`),
+  demoScenario: (scenario) => request('/api/demo/what-if', {
+    method: 'POST',
+    body: JSON.stringify(scenario),
+  }),
+  forecasts: (department, asOf) => request(`/api/ml/forecasts?${queryString({ department, as_of: asOf, data_mode: 'demo' })}`),
+  anomalies: (department, month, limit = 25) => request(`/api/ml/anomalies?${queryString({ department, month, limit, data_mode: 'demo' })}`),
+  predictiveBudget: (department, asOf) => request(`/api/ml/budget-alerts?${queryString({ department, as_of: asOf, data_mode: 'demo' })}`),
+  modelPerformance: () => request('/api/ml/performance'),
+  account: (token) => request('/api/company/account', { headers: { Authorization: `Bearer ${token}` } }),
+  session: (token) => request('/api/session', { headers: { Authorization: `Bearer ${token}` } }),
+  realTransactions: async (month, workspace) => ({
+    transactions: await request(`/api/transactions?${queryString({ month })}`, { headers: organizationHeaders(workspace) }),
+  }),
+  saveRealTransaction: (workspace, id, transaction) => request(id ? `/api/transactions/${encodeURIComponent(id)}` : '/api/transactions', {
+    method: id ? 'PUT' : 'POST',
+    headers: organizationHeaders(workspace),
+    body: JSON.stringify(transaction),
+  }),
+  deleteRealTransaction: (workspace, id) => request(`/api/transactions/${encodeURIComponent(id)}`, {
+    method: 'DELETE', headers: organizationHeaders(workspace),
+  }),
   health: () => request('/api/health'),
   dashboard: (month) =>
     request(`/api/dashboard?${queryString(month ? { month } : {})}`),
@@ -94,10 +128,10 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(budget),
     }),
-  chat: (message, dataMode, month, accessToken) =>
+  chat: (message, dataMode, month, accessToken, conversation = {}) =>
     request('/api/chat', {
       method: 'POST',
-      body: JSON.stringify({ message, data_mode: dataMode, month }),
+      body: JSON.stringify({ message, data_mode: dataMode, month, ...conversation }),
       ...(accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : {}),
     }),
   signIn,

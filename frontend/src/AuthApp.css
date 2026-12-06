@@ -1,0 +1,36 @@
+.fx-auth {
+  min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(320px, 1fr) minmax(0, 1.15fr);
+  background: #f5f7fc; color: #121b30; font-family: Poppins, system-ui, sans-serif;
+  --indigo: #4f46e5; --ink: #121b30; --muted: #526079;
+}
+.fx-auth-side { background: radial-gradient(ellipse at 70% 85%, #29275d, #0b1220 69%); color: white; padding: clamp(32px, 6vw, 100px); display: flex; flex-direction: column; justify-content: space-between; }
+.fx-auth-side h2 { max-width: 12ch; letter-spacing: -.05em; font-size: clamp(33px, 5vw, 72px); line-height: 1.05; }
+.fx-auth-side p { color: #91f1df; }
+.fx-auth-brand { display: inline-flex; align-items: center; gap: 10px; font-size: 24px; letter-spacing: -.05em; }
+.fx-auth-brand strong span { color: #14b8a6; }
+.fx-auth-content { display: grid; place-items: center; padding: clamp(20px, 5vw, 65px); }
+.fx-auth-card { width: min(100%, 470px); padding: clamp(20px, 4.5vw, 42px); background: #fff; border: 1px solid #e4e9f3; border-radius: 16px; box-shadow: 0 12px 40px #2b3c6512; }
+.fx-auth-card h1 { margin: 18px 0 8px; font-size: clamp(24px, 4vw, 33px); letter-spacing: -.045em; }
+.fx-auth-card > p { margin: 0 0 10px; font-size: 13px; }
+.fx-auth-form { display: grid; gap: 12px; margin-top: 14px; }
+.fx-auth .fx-field { font-size: 12px; }
+.fx-auth .fx-field input { min-height: 42px; width: 100%; font-size: 14px; }
+.fx-password { position: relative; display: block; }
+.fx-password input { padding-right: 60px; }
+.fx-password button { position: absolute; top: 50%; right: 11px; transform: translateY(-50%); }
+.fx-auth-links { display: flex; justify-content: space-between; gap: 12px; margin-top: 18px; flex-wrap: wrap; }
+.fx-auth a { color: #453ac2; font-size: 13px; font-weight: 600; }
+.fx-auth .fx-primary { min-height: 42px; }
+.fx-auth :focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }
+.fx-account-app { grid-template-columns: 1fr; }
+.fx-account-app details { position: relative; }
+.fx-account-app details[open] { padding: 8px; background: #f6f7fd; border-radius: 8px; }
+.fx-account-app summary { cursor: pointer; }
+.fx-demo-launch h2 { margin: 12px 0 6px; }
+.fx-demo-launch p { margin: 0 0 16px; max-width: 65ch; color: var(--muted); }
+.fx-demo-launch a { display: inline-flex; align-items: center; text-decoration: none; }
+@media (max-width: 760px) {
+  .fx-auth { grid-template-columns: 1fr; }
+  .fx-auth-side { display: none; }
+  .fx-account-app .fx-top-actions { flex-wrap: wrap; justify-content: end; }
+}

@@ -1,0 +1,354 @@
+{
+  "dataset_version": "1.0.0",
+  "dataset_profiles": {
+    "transactions": {
+      "shape": [
+        30399,
+        10
+      ],
+      "dtypes": {
+        "transaction_id": "str",
+        "date": "datetime64[us]",
+        "department": "str",
+        "transaction_type": "str",
+        "description": "str",
+        "vendor": "str",
+        "amount_inr": "float64",
+        "payment_method": "str",
+        "category": "str",
+        "transaction_status": "str"
+      },
+      "missing_values": {
+        "transaction_id": 0,
+        "date": 0,
+        "department": 0,
+        "transaction_type": 0,
+        "description": 0,
+        "vendor": 0,
+        "amount_inr": 0,
+        "payment_method": 0,
+        "category": 0,
+        "transaction_status": 0
+      },
+      "exact_duplicates": 0,
+      "extra_rows_with_same_business_fields": 144
+    },
+    "budgets": {
+      "shape": [
+        192,
+        7
+      ],
+      "dtypes": {
+        "month": "str",
+        "department": "str",
+        "allocated_budget_inr": "float64",
+        "actual_expenses_inr": "float64",
+        "remaining_budget_inr": "float64",
+        "utilization_pct": "float64",
+        "overspending_status": "str"
+      },
+      "missing_values": {
+        "month": 0,
+        "department": 0,
+        "allocated_budget_inr": 0,
+        "actual_expenses_inr": 0,
+        "remaining_budget_inr": 0,
+        "utilization_pct": 0,
+        "overspending_status": 0
+      },
+      "exact_duplicates": 0
+    },
+    "anomalies": {
+      "shape": [
+        29919,
+        3
+      ],
+      "dtypes": {
+        "transaction_id": "str",
+        "is_anomaly": "int64",
+        "anomaly_type": "str"
+      },
+      "missing_values": {
+        "transaction_id": 0,
+        "is_anomaly": 0,
+        "anomaly_type": 0
+      },
+      "exact_duplicates": 0
+    },
+    "intents": {
+      "shape": [
+        2028,
+        4
+      ],
+      "dtypes": {
+        "question": "str",
+        "intent": "str",
+        "paraphrase_family": "str",
+        "split": "str"
+      },
+      "missing_values": {
+        "question": 0,
+        "intent": 0,
+        "paraphrase_family": 0,
+        "split": 0
+      },
+      "exact_duplicates": 0
+    }
+  },
+  "figures": [
+    "eda_expense_profile.png",
+    "eda_monthly_financials.png",
+    "eda_transaction_amounts.png",
+    "eda_budget_utilization.png",
+    "eda_anomalies.png",
+    "eda_intents.png",
+    "eda_seasonality_correlation.png"
+  ],
+  "expense_category_counts": {
+    "Payroll": 6000,
+    "Software and Licenses": 4088,
+    "Travel and Transportation": 2756,
+    "Training and Development": 2605,
+    "Professional Services": 2574,
+    "Equipment and Hardware": 2460,
+    "Rent and Utilities": 2297,
+    "Marketing and Advertising": 2106,
+    "Cloud and Infrastructure": 1367,
+    "Employee Benefits": 1282,
+    "Office Supplies": 1198,
+    "Miscellaneous": 1186
+  },
+  "posted_expenses_by_department_inr": {
+    "Engineering": 36849259.69,
+    "IT Infrastructure": 24398595.46,
+    "Operations": 22650802.76,
+    "Marketing": 20061146.76,
+    "Sales": 17205884.98,
+    "Human Resources": 14854750.5,
+    "Finance": 10001138.39,
+    "Administration": 7501422.12
+  },
+  "monthly_financials_inr": {
+    "2024-12": {
+      "expense": 6361235.96,
+      "income": 7735898.51,
+      "Operating surplus": 1374662.55
+    },
+    "2025-01": {
+      "expense": 5748049.82,
+      "income": 6668339.76,
+      "Operating surplus": 920289.94
+    },
+    "2025-02": {
+      "expense": 6079564.4,
+      "income": 6494417.35,
+      "Operating surplus": 414852.95
+    },
+    "2025-03": {
+      "expense": 6428731.72,
+      "income": 8333226.8,
+      "Operating surplus": 1904495.08
+    },
+    "2025-04": {
+      "expense": 6440074.21,
+      "income": 5899561.03,
+      "Operating surplus": -540513.18
+    },
+    "2025-05": {
+      "expense": 6124827.64,
+      "income": 4972559.8,
+      "Operating surplus": -1152267.84
+    },
+    "2025-06": {
+      "expense": 6761982.63,
+      "income": 10408999.33,
+      "Operating surplus": 3647016.7
+    },
+    "2025-07": {
+      "expense": 5624110.08,
+      "income": 5939819.35,
+      "Operating surplus": 315709.27
+    },
+    "2025-08": {
+      "expense": 5967893.56,
+      "income": 8010688.2,
+      "Operating surplus": 2042794.64
+    },
+    "2025-09": {
+      "expense": 6932434.04,
+      "income": 10702847.21,
+      "Operating surplus": 3770413.17
+    },
+    "2025-10": {
+      "expense": 6112896.03,
+      "income": 7449032.3,
+      "Operating surplus": 1336136.27
+    },
+    "2025-11": {
+      "expense": 6336859.34,
+      "income": 6096815.9,
+      "Operating surplus": -240043.44
+    },
+    "2025-12": {
+      "expense": 6711161.44,
+      "income": 10108293.65,
+      "Operating surplus": 3397132.21
+    },
+    "2026-01": {
+      "expense": 6157506.24,
+      "income": 6771023.75,
+      "Operating surplus": 613517.51
+    },
+    "2026-02": {
+      "expense": 6394824.36,
+      "income": 8352852.38,
+      "Operating surplus": 1958028.02
+    },
+    "2026-03": {
+      "expense": 6587360.53,
+      "income": 9934420.03,
+      "Operating surplus": 3347059.5
+    },
+    "2026-04": {
+      "expense": 6649455.89,
+      "income": 8242347.86,
+      "Operating surplus": 1592891.97
+    },
+    "2026-05": {
+      "expense": 6143510.65,
+      "income": 6961751.05,
+      "Operating surplus": 818240.4
+    },
+    "2026-06": {
+      "expense": 7127323.39,
+      "income": 9107279.84,
+      "Operating surplus": 1979956.45
+    },
+    "2026-07": {
+      "expense": 6591239.64,
+      "income": 9002652.76,
+      "Operating surplus": 2411413.12
+    },
+    "2026-08": {
+      "expense": 6511977.8,
+      "income": 8243904.8,
+      "Operating surplus": 1731927.0
+    },
+    "2026-09": {
+      "expense": 6807073.39,
+      "income": 8652702.72,
+      "Operating surplus": 1845629.33
+    },
+    "2026-10": {
+      "expense": 6422233.37,
+      "income": 8022150.74,
+      "Operating surplus": 1599917.37
+    },
+    "2026-11": {
+      "expense": 6500674.53,
+      "income": 9674681.06,
+      "Operating surplus": 3174006.53
+    }
+  },
+  "monthly_overspending_departments": {
+    "2024-12": 5,
+    "2025-01": 2,
+    "2025-02": 3,
+    "2025-03": 5,
+    "2025-04": 6,
+    "2025-05": 4,
+    "2025-06": 5,
+    "2025-07": 1,
+    "2025-08": 1,
+    "2025-09": 6,
+    "2025-10": 2,
+    "2025-11": 3,
+    "2025-12": 6,
+    "2026-01": 1,
+    "2026-02": 4,
+    "2026-03": 4,
+    "2026-04": 5,
+    "2026-05": 3,
+    "2026-06": 5,
+    "2026-07": 4,
+    "2026-08": 4,
+    "2026-09": 6,
+    "2026-10": 2,
+    "2026-11": 4
+  },
+  "anomaly_rate_pct": 2.4065,
+  "anomalies_by_type": {
+    "duplicate_payment": 144,
+    "unexpected_department_category": 144,
+    "unusually_large_expense": 144,
+    "unusual_vendor": 144,
+    "abnormal_spending_frequency": 144
+  },
+  "intent_counts": {
+    "monthly_comparison": 156,
+    "total_expenses": 156,
+    "operating_surplus": 156,
+    "department_spending": 156,
+    "budget_status": 156,
+    "total_revenue": 156,
+    "category_breakdown": 156,
+    "out_of_scope": 156,
+    "overspending_risk": 156,
+    "expense_forecasting": 156,
+    "financial_recommendations": 156,
+    "top_expenses": 156,
+    "anomaly_review": 156
+  },
+  "seasonal_mean_expenses_inr": {
+    "1": 5952778.03,
+    "2": 6237194.38,
+    "3": 6508046.12,
+    "4": 6544765.05,
+    "5": 6134169.14,
+    "6": 6944653.01,
+    "7": 6107674.86,
+    "8": 6239935.68,
+    "9": 6869753.72,
+    "10": 6267564.7,
+    "11": 6418766.94,
+    "12": 6536198.7
+  },
+  "budget_spearman": {
+    "allocated_budget_inr": {
+      "allocated_budget_inr": 1.0,
+      "actual_expenses_inr": 0.9678,
+      "utilization_pct": -0.109,
+      "posted_expense_count": 0.9167
+    },
+    "actual_expenses_inr": {
+      "allocated_budget_inr": 0.9678,
+      "actual_expenses_inr": 1.0,
+      "utilization_pct": 0.1175,
+      "posted_expense_count": 0.9139
+    },
+    "utilization_pct": {
+      "allocated_budget_inr": -0.109,
+      "actual_expenses_inr": 0.1175,
+      "utilization_pct": 1.0,
+      "posted_expense_count": -0.0231
+    },
+    "posted_expense_count": {
+      "allocated_budget_inr": 0.9167,
+      "actual_expenses_inr": 0.9139,
+      "utilization_pct": -0.0231,
+      "posted_expense_count": 1.0
+    }
+  },
+  "amount_quantiles_inr": {
+    "expense": [
+      357.4,
+      1984.98,
+      15630.58
+    ],
+    "income": [
+      175768.33,
+      347629.54,
+      763918.07
+    ]
+  }
+}

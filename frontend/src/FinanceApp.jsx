@@ -22,11 +22,11 @@ const recentMonths = (value) => {
   })
 }
 
-function ErrorMessage({ children }) {
+export function ErrorMessage({ children }) {
   return children ? <p className="error-message" role="alert">{children}</p> : null
 }
 
-function Loading({ children = 'Loading…' }) {
+export function Loading({ children = 'Loading…' }) {
   return <div className="loading"><span className="spinner" />{children}</div>
 }
 
@@ -202,7 +202,7 @@ function FinancialInsightsPanel({ data, loading, error, month }) {
     {loading ? <Loading>Analyzing actual transactions…</Loading> : error ? <ErrorMessage>{error}</ErrorMessage> : !data?.transaction_count ? <EmptyState title="No transactions to analyze" text="Add transactions for this month to generate grounded insights." /> : <>
       <div className="insight-metrics"><span>Income <b>{money(data.total_income)}</b></span><span>Expenses <b>{money(data.total_expenses)}</b></span><span>Profit <b>{money(data.net_profit)}</b></span></div>
       {data.top_spending_categories?.length > 0 && <p className="top-category">Highest spending: <b>{data.top_spending_categories[0].category}</b> · {money(data.top_spending_categories[0].percent_of_expenses)}% of expenses</p>}
-      {data.insights?.length ? <div className="insight-list">{data.insights.slice(0, 3).map((item, index) => <article key={`${item.category}-${index}`}><b>{item.category || 'Overall'}</b><p>{item.observation}</p><small>Next step: {item.recommendation}</small></article>)}</div> : <p className="form-hint">{data.ai_status === 'unavailable' ? 'Add the Groq API key to enable narrative insights.' : 'AI narrative is currently unavailable; calculated metrics are shown.'}</p>}
+      {data.insights?.length ? <div className="insight-list">{data.insights.slice(0, 3).map((item, index) => <article key={`${item.category}-${index}`}><b>{item.category || 'Overall'}</b><p>{item.observation}</p><small>Next step: {item.recommendation}</small></article>)}</div> : <p className="form-hint">No local narrative is available for these records.</p>}
     </>}
   </section>
 }
@@ -244,7 +244,7 @@ function BudgetAlertsPanel({ alerts, loading, error, month, refresh }) {
   </section>
 }
 
-function EmptyState({ title, text }) {
+export function EmptyState({ title, text }) {
   return <div className="empty-state"><span>⌁</span><b>{title}</b><p>{text}</p></div>
 }
 
@@ -444,7 +444,7 @@ function Insights({ month, accessToken, authEmail, onAuthenticated, onSignOut })
         </div>
         <ErrorMessage>{chatError}</ErrorMessage>
         <form className="chat-input" onSubmit={ask}><input aria-label="Ask the financial assistant" maxLength="2000" placeholder="Ask a question about your finances…" value={question} onChange={(event) => setQuestion(event.target.value)} /><button disabled={!question.trim() || chatBusy || (dataMode === 'real' && !accessToken)} aria-label="Send message">↑</button></form>
-        <small className="disclaimer">Verified figures are calculated in Python. Chat text is sent to the configured Groq API. Not financial advice.</small>
+        <small className="disclaimer">FinX calculates figures in Python and processes chat with a local intent model.</small>
       </section>
 
       <section className="card tool-card">
@@ -504,7 +504,7 @@ function MonthlyReport({ report, loading, error, month }) {
   </section>
 }
 
-function ChatFacts({ summary, categories, dataSource, month }) {
+export function ChatFacts({ summary, categories, dataSource, month }) {
   return <div className="chat-facts">
     <small>{dataSource} · {monthLabel(month)}</small>
     <div><span>Income <b>{money(summary.total_income)}</b></span><span>Expenses <b>{money(summary.total_expenses)}</b></span><span>Net savings <b>{money(summary.net_savings)}</b></span></div>

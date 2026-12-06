@@ -2,10 +2,9 @@ services:
   - type: web
     name: ai-finance-insight-api
     runtime: python
-    rootDir: backend
-    buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
-    healthCheckPath: /api/health
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn --app-dir backend main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/ready
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.6
@@ -13,11 +12,9 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_KEY
         sync: false
-      - key: LLM_API_KEY
-        sync: false
-      - key: LLM_BASE_URL
-        sync: false
-      - key: LLM_MODEL
-        sync: false
       - key: FRONTEND_ORIGINS
         sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: FINX_REAL_DATA_ENABLED
+        value: "false"

@@ -1,0 +1,720 @@
+{
+  "model_version": "2.0.0",
+  "dataset_version": "1.0.0",
+  "dataset_sha256": {
+    "anomaly_ground_truth.csv": "c612bbd73c96c74846c70fa8c86f084a466859912e6167a287f84324fb90a54a",
+    "corporate_transactions.csv": "05bbd9349fe3219e4b30807a219617ad40d24b2864a4d05aded7dd1f07e7f3ca",
+    "department_budgets.csv": "eee4c91bd6879c6715480edcec6437272ef41a83534ca47134d1eb4d3f84898a",
+    "financial_intents.csv": "8a8a13d5c74e4d0d1f4197895cf808eb15592041ce3cae8abdafefab429e6a5c"
+  },
+  "seed": 42,
+  "dependencies": {
+    "python": "3.12.6",
+    "numpy": "2.5.2",
+    "pandas": "3.0.5",
+    "matplotlib": "3.11.1",
+    "seaborn": "0.13.2",
+    "scikit-learn": "1.9.0",
+    "joblib": "1.5.3",
+    "nbclient": "0.11.0",
+    "nbformat": "5.10.4",
+    "ipykernel": "7.3.0",
+    "scipy": "1.18.0"
+  },
+  "selected_model": "Linear SVM",
+  "selected_parameters": {
+    "C": 0.05,
+    "random_state": 42
+  },
+  "tfidf_parameters": {
+    "ngram_range": [
+      1,
+      2
+    ],
+    "min_df": 2,
+    "sublinear_tf": true,
+    "token_pattern": "(?u)[^\\W_]+(?:[./+-][^\\W_]+)*"
+  },
+  "splits": {
+    "strict_partitions": {
+      "train": {
+        "chronological_expenses": 19959,
+        "intersection_rows": 13910,
+        "rows": 13910,
+        "cross_split_rows_removed": 0,
+        "unique_descriptions": 599,
+        "vendors": 48
+      },
+      "validation": {
+        "chronological_expenses": 4944,
+        "intersection_rows": 741,
+        "rows": 741,
+        "cross_split_rows_removed": 0,
+        "unique_descriptions": 290,
+        "vendors": 43
+      },
+      "test": {
+        "chronological_expenses": 5016,
+        "intersection_rows": 750,
+        "rows": 750,
+        "cross_split_rows_removed": 0,
+        "unique_descriptions": 326,
+        "vendors": 41
+      }
+    },
+    "chronological": {
+      "test": {
+        "end": "2026-11-30",
+        "start": "2026-08-01",
+        "transaction_rows": 5096
+      },
+      "train": {
+        "end": "2026-03-31",
+        "start": "2024-12-01",
+        "transaction_rows": 20279
+      },
+      "validation": {
+        "end": "2026-07-31",
+        "start": "2026-04-01",
+        "transaction_rows": 5024
+      }
+    },
+    "partition_rule": "Intersection of chronological window and its assigned vendor/description family.",
+    "fit_rows": 11143,
+    "calibration_rows": 2767,
+    "fit_unique_descriptions": 467,
+    "calibration_unique_descriptions": 132
+  },
+  "labels": [
+    "Cloud and Infrastructure",
+    "Employee Benefits",
+    "Equipment and Hardware",
+    "Marketing and Advertising",
+    "Miscellaneous",
+    "Office Supplies",
+    "Payroll",
+    "Professional Services",
+    "Rent and Utilities",
+    "Software and Licenses",
+    "Training and Development",
+    "Travel and Transportation"
+  ],
+  "comparison": [
+    {
+      "model": "Majority baseline",
+      "training_seconds": 0.003916700021363795,
+      "validation_inference_latency": {
+        "median_ms": 0.02065,
+        "p95_ms": 0.033609999999999994,
+        "single_row_requests": 100
+      },
+      "validation": {
+        "accuracy": 0.1862348178137652,
+        "macro_precision": 0.0155195681511471,
+        "macro_recall": 0.08333333333333333,
+        "macro_f1": 0.02616609783845279,
+        "weighted_f1": 0.05847646156609692
+      }
+    },
+    {
+      "model": "Logistic Regression",
+      "parameters": {
+        "C": 4.0,
+        "max_iter": 1000,
+        "random_state": 42
+      },
+      "training_seconds": 0.21361570002045482,
+      "validation": {
+        "accuracy": 0.33468286099865047,
+        "macro_precision": 0.33670064029928054,
+        "macro_recall": 0.28867797803038514,
+        "macro_f1": 0.27048860039352485,
+        "weighted_f1": 0.26953213110315144
+      },
+      "validation_inference_latency": {
+        "median_ms": 0.426,
+        "p95_ms": 0.58717,
+        "single_row_requests": 100
+      },
+      "trials": [
+        {
+          "parameters": {
+            "C": 0.25,
+            "max_iter": 1000,
+            "random_state": 42
+          },
+          "training_seconds": 0.2639727999921888,
+          "validation": {
+            "accuracy": 0.33738191632928477,
+            "macro_precision": 0.33989975629937036,
+            "macro_recall": 0.2894607656489216,
+            "macro_f1": 0.26942518623036765,
+            "weighted_f1": 0.26764869083486026
+          }
+        },
+        {
+          "parameters": {
+            "C": 1.0,
+            "max_iter": 1000,
+            "random_state": 42
+          },
+          "training_seconds": 0.23410519992467016,
+          "validation": {
+            "accuracy": 0.33063427800269907,
+            "macro_precision": 0.3339485917418649,
+            "macro_recall": 0.2868663838274866,
+            "macro_f1": 0.26964010756644724,
+            "weighted_f1": 0.26830563250001505
+          }
+        },
+        {
+          "parameters": {
+            "C": 4.0,
+            "max_iter": 1000,
+            "random_state": 42
+          },
+          "training_seconds": 0.21361570002045482,
+          "validation": {
+            "accuracy": 0.33468286099865047,
+            "macro_precision": 0.33670064029928054,
+            "macro_recall": 0.28867797803038514,
+            "macro_f1": 0.27048860039352485,
+            "weighted_f1": 0.26953213110315144
+          },
+          "validation_inference_latency": {
+            "median_ms": 0.426,
+            "p95_ms": 0.58717,
+            "single_row_requests": 100
+          }
+        },
+        {
+          "parameters": {
+            "C": 16.0,
+            "max_iter": 1000,
+            "random_state": 42
+          },
+          "training_seconds": 0.1940411999821663,
+          "validation": {
+            "accuracy": 0.2874493927125506,
+            "macro_precision": 0.29326325629779576,
+            "macro_recall": 0.2689549250947718,
+            "macro_f1": 0.23895902002010505,
+            "weighted_f1": 0.24229930947746042
+          }
+        }
+      ]
+    },
+    {
+      "model": "Multinomial Naive Bayes",
+      "parameters": {
+        "alpha": 1.0
+      },
+      "training_seconds": 0.14777080004569143,
+      "validation": {
+        "accuracy": 0.3441295546558704,
+        "macro_precision": 0.35349096987876516,
+        "macro_recall": 0.29078032192016867,
+        "macro_f1": 0.27376380165560094,
+        "weighted_f1": 0.26929373774683124
+      },
+      "validation_inference_latency": {
+        "median_ms": 0.42269999999999996,
+        "p95_ms": 0.58502,
+        "single_row_requests": 100
+      },
+      "trials": [
+        {
+          "parameters": {
+            "alpha": 0.05
+          },
+          "training_seconds": 0.1496242000721395,
+          "validation": {
+            "accuracy": 0.3441295546558704,
+            "macro_precision": 0.35309180248451505,
+            "macro_recall": 0.29078032192016867,
+            "macro_f1": 0.2734314043147797,
+            "weighted_f1": 0.26923506939026715
+          }
+        },
+        {
+          "parameters": {
+            "alpha": 0.25
+          },
+          "training_seconds": 0.1490038000047207,
+          "validation": {
+            "accuracy": 0.3441295546558704,
+            "macro_precision": 0.35309180248451505,
+            "macro_recall": 0.29078032192016867,
+            "macro_f1": 0.2734314043147797,
+            "weighted_f1": 0.26923506939026715
+          }
+        },
+        {
+          "parameters": {
+            "alpha": 1.0
+          },
+          "training_seconds": 0.14777080004569143,
+          "validation": {
+            "accuracy": 0.3441295546558704,
+            "macro_precision": 0.35349096987876516,
+            "macro_recall": 0.29078032192016867,
+            "macro_f1": 0.27376380165560094,
+            "weighted_f1": 0.26929373774683124
+          },
+          "validation_inference_latency": {
+            "median_ms": 0.42269999999999996,
+            "p95_ms": 0.58502,
+            "single_row_requests": 100
+          }
+        },
+        {
+          "parameters": {
+            "alpha": 4.0
+          },
+          "training_seconds": 0.15357149997726083,
+          "validation": {
+            "accuracy": 0.3333333333333333,
+            "macro_precision": 0.3563431602057956,
+            "macro_recall": 0.2656024346733159,
+            "macro_f1": 0.2602658636620934,
+            "weighted_f1": 0.2609704882920618
+          }
+        }
+      ]
+    },
+    {
+      "model": "Linear SVM",
+      "parameters": {
+        "C": 0.05,
+        "random_state": 42
+      },
+      "training_seconds": 0.28923110000323504,
+      "validation": {
+        "accuracy": 0.29284750337381915,
+        "macro_precision": 0.3502297230140295,
+        "macro_recall": 0.2825679880183588,
+        "macro_f1": 0.2832305907821803,
+        "weighted_f1": 0.2969388784676483
+      },
+      "validation_inference_latency": {
+        "median_ms": 0.43705,
+        "p95_ms": 0.50192,
+        "single_row_requests": 100
+      },
+      "trials": [
+        {
+          "parameters": {
+            "C": 0.05,
+            "random_state": 42
+          },
+          "training_seconds": 0.28923110000323504,
+          "validation": {
+            "accuracy": 0.29284750337381915,
+            "macro_precision": 0.3502297230140295,
+            "macro_recall": 0.2825679880183588,
+            "macro_f1": 0.2832305907821803,
+            "weighted_f1": 0.2969388784676483
+          },
+          "validation_inference_latency": {
+            "median_ms": 0.43705,
+            "p95_ms": 0.50192,
+            "single_row_requests": 100
+          }
+        },
+        {
+          "parameters": {
+            "C": 0.25,
+            "random_state": 42
+          },
+          "training_seconds": 0.37874650000594556,
+          "validation": {
+            "accuracy": 0.28609986504723345,
+            "macro_precision": 0.36355945605469603,
+            "macro_recall": 0.2800079530005943,
+            "macro_f1": 0.2790356584995295,
+            "weighted_f1": 0.3002635371790006
+          }
+        },
+        {
+          "parameters": {
+            "C": 1.0,
+            "random_state": 42
+          },
+          "training_seconds": 0.7229120000265539,
+          "validation": {
+            "accuracy": 0.28609986504723345,
+            "macro_precision": 0.3714284529158111,
+            "macro_recall": 0.28085783670071957,
+            "macro_f1": 0.2800571167844506,
+            "weighted_f1": 0.3019005658067019
+          }
+        },
+        {
+          "parameters": {
+            "C": 4.0,
+            "random_state": 42
+          },
+          "training_seconds": 1.0268974000355229,
+          "validation": {
+            "accuracy": 0.31039136302294196,
+            "macro_precision": 0.3037413292365431,
+            "macro_recall": 0.2813109880245062,
+            "macro_f1": 0.2518913486174595,
+            "weighted_f1": 0.25712446468220096
+          }
+        }
+      ]
+    }
+  ],
+  "calibration": {
+    "method": "sigmoid on grouped training holdout",
+    "seconds": 0.0804638999979943,
+    "validation": {
+      "top_label_ece_10_bins": 0.16638723756061782,
+      "multiclass_brier_score": 0.8355785365401928
+    },
+    "test": {
+      "top_label_ece_10_bins": 0.2165814547412141,
+      "multiclass_brier_score": 0.8307169971844411
+    }
+  },
+  "confidence_rule": {
+    "threshold": 0.973120871133304,
+    "validation_accuracy_target": 0.8,
+    "min_validation_accepted": 30,
+    "validation": {
+      "accepted": 84,
+      "manual_review": 657,
+      "coverage": 0.11336032388663968,
+      "accuracy_among_accepted": 0.8452380952380952
+    },
+    "test": {
+      "accepted": 173,
+      "manual_review": 577,
+      "coverage": 0.23066666666666666,
+      "accuracy_among_accepted": 0.630057803468208
+    }
+  },
+  "selected_calibrated_validation": {
+    "accuracy": 0.2874493927125506,
+    "macro_precision": 0.4101307948181439,
+    "macro_recall": 0.281140851531906,
+    "macro_f1": 0.29630183558481893,
+    "weighted_f1": 0.31373661533701297
+  },
+  "test": {
+    "accuracy": 0.43066666666666664,
+    "macro_precision": 0.39784598192501797,
+    "macro_recall": 0.37167463031810494,
+    "macro_f1": 0.34827754108301123,
+    "weighted_f1": 0.3910232364083061,
+    "majority_baseline": {
+      "accuracy": 0.20933333333333334,
+      "macro_precision": 0.017444444444444446,
+      "macro_recall": 0.08333333333333333,
+      "macro_f1": 0.02884968761484748,
+      "weighted_f1": 0.07247041528849688
+    },
+    "equal_weight_per_normalized_description": {
+      "accuracy": 0.40797546012269936,
+      "macro_precision": 0.39527493440536915,
+      "macro_recall": 0.3772096860280591,
+      "macro_f1": 0.34692945215268006,
+      "weighted_f1": 0.35898617265506
+    },
+    "out_of_vocabulary_rows": 105,
+    "per_class": {
+      "Cloud and Infrastructure": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 40.0
+      },
+      "Employee Benefits": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 37.0
+      },
+      "Equipment and Hardware": {
+        "precision": 0.6829268292682927,
+        "recall": 0.5714285714285714,
+        "f1-score": 0.6222222222222222,
+        "support": 49.0
+      },
+      "Marketing and Advertising": {
+        "precision": 0.3333333333333333,
+        "recall": 0.03389830508474576,
+        "f1-score": 0.06153846153846154,
+        "support": 59.0
+      },
+      "Miscellaneous": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 27.0
+      },
+      "Office Supplies": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 32.0
+      },
+      "Payroll": {
+        "precision": 0.6881720430107527,
+        "recall": 0.40764331210191085,
+        "f1-score": 0.512,
+        "support": 157.0
+      },
+      "Professional Services": {
+        "precision": 1.0,
+        "recall": 0.5,
+        "f1-score": 0.6666666666666666,
+        "support": 56.0
+      },
+      "Rent and Utilities": {
+        "precision": 0.2112676056338028,
+        "recall": 0.4225352112676056,
+        "f1-score": 0.28169014084507044,
+        "support": 71.0
+      },
+      "Software and Licenses": {
+        "precision": 0.35051546391752575,
+        "recall": 1.0,
+        "f1-score": 0.5190839694656488,
+        "support": 102.0
+      },
+      "Training and Development": {
+        "precision": 0.5079365079365079,
+        "recall": 0.5245901639344263,
+        "f1-score": 0.5161290322580645,
+        "support": 61.0
+      },
+      "Travel and Transportation": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1-score": 0.0,
+        "support": 59.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        19,
+        19,
+        0,
+        0
+      ],
+      [
+        0,
+        37,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        28,
+        0,
+        0,
+        21,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        57,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        13,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        14,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        32,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        64,
+        0,
+        93,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        28,
+        0,
+        0,
+        28,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        30,
+        40,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        102,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        29,
+        0,
+        0,
+        0,
+        32,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        27,
+        31,
+        0
+      ]
+    ],
+    "inference_latency": {
+      "median_ms": 1.7881,
+      "p95_ms": 2.356625,
+      "single_row_requests": 100
+    }
+  },
+  "sample_predictions": [
+    {
+      "description": "Monthly AWS EC2 hosting charges.",
+      "category": "Cloud and Infrastructure",
+      "confidence": 0.9835003839313093,
+      "manual_review": false,
+      "reason": null
+    },
+    {
+      "description": "Annual Adobe Creative Cloud renewal.",
+      "category": "unknown",
+      "confidence": 0.8749659902315043,
+      "manual_review": true,
+      "reason": "low_confidence"
+    },
+    {
+      "description": "Employee flight tickets for a client meeting.",
+      "category": "unknown",
+      "confidence": 0.5958569507211439,
+      "manual_review": true,
+      "reason": "low_confidence"
+    },
+    {
+      "description": "Office electricity bill for November.",
+      "category": "Rent and Utilities",
+      "confidence": 0.9808779066318732,
+      "manual_review": false,
+      "reason": null
+    },
+    {
+      "description": "Purchase of five developer laptops.",
+      "category": "Software and Licenses",
+      "confidence": 0.991446406761081,
+      "manual_review": false,
+      "reason": null
+    },
+    {
+      "description": "Digital advertising campaign payment.",
+      "category": "unknown",
+      "confidence": 0.9724082501911409,
+      "manual_review": true,
+      "reason": "low_confidence"
+    }
+  ]
+}
