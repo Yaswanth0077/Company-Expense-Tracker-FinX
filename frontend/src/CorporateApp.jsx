@@ -22,14 +22,14 @@ const route = () => {
 }
 
 export default function CorporateApp() {
-  const configRequest = useFinxRequest(api.demoConfig)
+  const [revision, setRevision] = useState(0)
+  const configRequest = useFinxRequest(api.demoConfig, revision)
   const [page, setPage] = useState(route)
   const [menu, setMenu] = useState(false)
   const [selectedMonth, setSelectedMonth] = useState('')
   const [selectedDepartment, setDepartment] = useState('')
-  const [overrides, setOverrides] = useState({})
   const config = configRequest.data
-  const month = selectedMonth || config?.last_month
+  const month = page !== 'transactions' && config && (selectedMonth < config.first_month || selectedMonth > config.last_month) ? config.last_month : selectedMonth || config?.last_month
   const department = selectedDepartment || (config?.departments.includes('Engineering') ? 'Engineering' : config?.departments[0])
   const protectedLabel = 'Synthetic demo'
 
@@ -74,11 +74,11 @@ export default function CorporateApp() {
           <div><h1>{page === 'overview' ? 'Financial Overview' : TITLES[page] || 'Protected workspace'}</h1>
             {page === 'overview' && <p>Corporate financial intelligence and budget management</p>}
           </div>
-          {month && !['settings', 'performance', 'workspace'].includes(page) && <label className="fx-field fx-period">Reporting period<input aria-label="Reporting period" type="month" min={config.first_month} max={config.last_month}
+          {month && !['settings', 'performance', 'workspace'].includes(page) && <label className="fx-field fx-period">Reporting period<input aria-label="Reporting period" type="month" min={page === 'transactions' ? undefined : config.first_month} max={page === 'transactions' ? undefined : config.last_month}
             value={month} onChange={(event) => setSelectedMonth(event.target.value)} /></label>}
         </div>
         {page === 'performance' ? <PerformancePage /> : configRequest.loading ? <Loading>Opening FinX workspace…</Loading> : configRequest.error ? <ErrorMessage>{configRequest.error}</ErrorMessage> : page === 'transactions' ? (
-          <CorporateTransactions month={month} departments={config.departments} overrides={overrides} setOverrides={setOverrides} />
+          <CorporateTransactions categories={config.categories} selectMonth={setSelectedMonth} month={month} departments={config.departments} onChange={()=>setRevision(n=>n+1)} refreshKey={revision} />
         ) : Page ? <Page key={page === 'reports' ? month : page} {...shared} /> : null}
       </div>
     </main>

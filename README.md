@@ -11,9 +11,9 @@
 | `machine_learning/` | Verified synthetic data, four trusted Joblib artifacts, training code and evaluation reports |
 | Supabase | Auth and real transaction storage, with organization membership and RLS after manual migration |
 
-FastAPI loads the four local artifacts once per worker. FinX Analyst can use Groq to choose read-only financial tools and explain their results. Python supplies the displayed figures. The local intent classifier remains available when Groq is unavailable or sharing is unauthorized. Demo edits stay in the browser session and are excluded from forecasts and reports. Demo financial pages read the verified synthetic CSVs. The protected company workspace uses explicitly organization-scoped Supabase reads and writes through the user's JWT. Members can read their company's transactions and manage their own entries. Managers can update company and department allocations. Legacy unscoped budget writes remain disabled.
+FastAPI loads the four local artifacts once per worker. FinX Analyst can use Groq to choose read-only financial tools and explain their results. Python supplies the displayed figures. The local intent classifier remains available when Groq is unavailable or sharing is unauthorized. Demo modules read a shared, session-specific ledger built from immutable synthetic CSVs and validated transaction changes. Changes survive reloads in the same tab for up to four hours and clear on server restart or redeploy. The browser keeps the session token in session storage. The backend caps storage at 256 active sessions and 2,000 changes per session. Use one backend instance and one Uvicorn worker so requests reach the same in-memory store. The protected company workspace uses explicitly organization-scoped Supabase reads and writes through the user's JWT. Members can read their company's transactions and manage their own entries. Managers can update company and department allocations. Legacy unscoped budget writes remain disabled.
 
-For conversational Analyst, configure backend `LLM_API_KEY` and optionally `LLM_BASE_URL` (the Groq OpenAI-compatible endpoint) and `LLM_MODEL` (a supported tool-calling model such as `openai/gpt-oss-120b`). The key remains on the backend. Demo questions should contain fictional details only. Company sharing requires a server-controlled comma-separated `FINX_GROQ_COMPANY_ORGS` allowlist of approved organization IDs, verified membership, and explicit user consent for the turn. Without both forms of authorization, company questions use local processing. [Groq local tool calling](https://console.groq.com/docs/tool-use/local-tool-calling)
+For conversational Analyst, configure backend `LLM_API_KEY` and optionally `LLM_BASE_URL` (the Groq OpenAI-compatible endpoint) and `LLM_MODEL` (a supported tool-calling model such as `openai/gpt-oss-120b`). The key remains on the backend. Demo questions should contain fictional details only. Groq processes synthetic demo questions only. Company Analyst questions use local processing. [Groq local tool calling](https://console.groq.com/docs/tool-use/local-tool-calling)
 
 ### Company workspace
 
@@ -22,6 +22,8 @@ After staging verification, sign in from Settings and open the protected workspa
 Actuals, planned allocations, forecasts and what-if scenarios are displayed separately. Simulations never write to the ledger. Forecasts and anomalies use company history only and the existing models trained on synthetic data. Insufficient history and future months without an as-of cutoff are reported explicitly. No demo records fill company data gaps.
 
 ## Held-out synthetic results
+
+All four models were trained and evaluated on synthetic data. These scores describe held-out synthetic performance. Production validation remains pending.
 
 | Model | Test result |
 | --- | --- |
@@ -70,8 +72,8 @@ The production bundle and Render startup command have been checked locally. Host
    git push -u origin feature/finx-ml
    ~~~
 
-2. In Render, import the root `render.yaml` Blueprint or create a Python web service for that revision. Use the repository root, Python 3.12.6, build command `pip install -r backend/requirements.txt`, start command `uvicorn --app-dir backend main:app --host 0.0.0.0 --port $PORT`, and health check `/api/ready`. Render supplies `PORT`. Verify `/api/health` for liveness, `/api/ready` for complete model and demo packaging, and `/api/ml/performance` for all four loaded artifacts and reports. [Render Blueprint reference](https://render.com/docs/blueprint-spec) · [Render Python version](https://render.com/docs/python-version)
-3. In Vercel, import the same revision with root `frontend`, Vite preset, Node.js 22.x, install command `npm ci`, build command `npm run build`, and output directory `dist`. Set `VITE_API_URL` before building. The Vercel rewrite serves SPA HTML, and client routes use URLs such as `/#forecasts`. [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite) · [Vercel Node versions](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)
+2. In Render, import the root `render.yaml` Blueprint or create a Python web service for that revision. Use the repository root, Python 3.12.6, build command `pip install -r backend/requirements.txt`, start command `uvicorn --app-dir backend main:app --host 0.0.0.0 --port $PORT --workers 1`, and health check `/api/ready`. Render supplies `PORT`. Verify `/api/health` for liveness, `/api/ready` for complete model and demo packaging, and `/api/ml/performance` for all four loaded artifacts and reports. [Render Blueprint reference](https://render.com/docs/blueprint-spec) · [Render Python version](https://render.com/docs/python-version)
+3. In Vercel, import the same revision with root `frontend`, Vite preset, Node.js 22.x, install command `npm ci`, build command `npm run build`, and output directory `dist`. Set `VITE_API_URL` before building. The Vercel rewrite serves SPA HTML, and client routes use URLs such as `/#demo/forecasts`. [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite) · [Vercel Node versions](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions)
 4. Set Render `FRONTEND_ORIGINS` to the exact Vercel production origin and any approved preview origins, comma-separated. Restart Render. Verify CORS and smoke-test the hosted demo from Vercel: transaction reads and session edits, categorization, anomalies, four-week forecasts, predictive alerts, Analyst and model metrics. Keep real-data mode off.
 
 ### Environment variables
@@ -80,7 +82,8 @@ The production bundle and Render startup command have been checked locally. Host
 | --- | --- |
 | Render | `PYTHON_VERSION`, `FRONTEND_ORIGINS`. `PORT` is supplied by Render. |
 | Render with Supabase Auth | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`. The service key is backend-only. |
-| Render real-data gate | Keep `FINX_REAL_DATA_ENABLED` unset or false pending staging verification. |
+| Render real-data gate | Set `FINX_REAL_DATA_ENABLED=false` for demo deployments. |
+| Render with Groq | `LLM_API_KEY`. Optional overrides are `LLM_BASE_URL` and `LLM_MODEL`. |
 | Vercel | `VITE_API_URL` is the Render HTTPS origin. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for sign-in, using a browser-safe anon or publishable key. |
 
 Redeploy after changing Vite variables because they are embedded at build time. [Vite environment variables](https://vite.dev/guide/env-and-mode) · [Supabase API key types](https://supabase.com/docs/guides/getting-started/api-keys)

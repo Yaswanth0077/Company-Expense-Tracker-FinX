@@ -716,9 +716,8 @@ def chat(request: ChatRequest, authorization: Optional[str] = Header(default=Non
         analyst = get_ml_service().analyst(corporate_demo=request.data_mode == "demo")
         return analyst.answer(request.message, ledger, confirmed_intent=confirmed)
 
-    response = (converse(request.message, request.history, month, demo_tools(service, demo), fallback, setting,
-                         external_allowed=not any(SENSITIVE_DEMO_TEXT.search(turn)
-                                                  for turn in [*request.history, request.message]))
+    response = (converse(request.message, request.history, month, demo_tools(service, demo, month), fallback, setting,
+                         external_allowed=not SENSITIVE_DEMO_TEXT.search(request.message))
                 if request.conversational and request.data_mode == "demo"
                 else {**fallback(), "response_mode": "local", "tables": []})
     return {"data_mode": request.data_mode, "month": month, "data_source": data_source, **response,
@@ -778,7 +777,7 @@ def demo_scope(data_mode: Literal["demo", "real"], department: str, as_of: date,
     ledger = service.demo_ledger()
     if department not in ledger.departments:
         raise HTTPException(422, "Choose a department in the synthetic demo ledger.")
-    if not ledger.coverage_start.date() <= as_of <= ledger.as_of.date():
+    if not ledger.coverage_start.date() <= as_of <= min(ledger.as_of, service.demo.as_of).date():
         raise HTTPException(422, "The cutoff is outside synthetic ledger coverage.")
     return service
 
@@ -805,6 +804,19 @@ def expense_forecast(as_of: date, department: str = Query(min_length=1, max_leng
     except ValueError as error:
         raise HTTPException(422, "The supplied history does not support four future weeks at this cutoff.") from error
     return {"data_mode": "demo", "department": department, "as_of": as_of, "forecasts": rows}
+
+
+@app.get("/api/demo/forecast-dashboard")
+def forecast_dashboard(as_of: date, department: str = "company", narrative: bool = False):
+    from forecast_dashboard import dashboard, interpret
+    service = get_ml_service()
+    ledger = service.demo_ledger()
+    demo_scope("demo", ledger.departments[0] if department == "company" else department, as_of, None)
+    try:
+        result = dashboard(service, department, as_of)
+    except ValueError as error:
+        raise HTTPException(422, "Insufficient point-in-time history. Choose a date on or after model training with enough completed weeks.") from error
+    return interpret(result, setting) if narrative else result
 
 
 @app.get("/api/ml/budget-alerts")
@@ -839,11 +851,21 @@ def demo_finance_rows(records):
     ).to_dict("records")
 
 
+from transaction_entry import EntryText, draft
+
+
+@app.post("/api/demo/transactions/draft")
+def demo_entry(value: EntryText):
+    service = get_ml_service()
+    return draft(value, service.demo_ledger().departments, service.classify_expense, setting, external=True)
+
+
 @app.get("/api/demo/config")
 def demo_config():
     ledger = get_ml_service().demo_ledger()
     return {"data_mode": "demo", "first_month": ledger.coverage_start.strftime("%Y-%m"),
             "last_month": ledger.as_of.strftime("%Y-%m"), "departments": ledger.departments,
+            "categories": {key: sorted(group["category"].unique()) for key, group in get_ml_service().demo.records.groupby("transaction_type")},
             "real_data_enabled": real_data_enabled()}
 
 
@@ -869,10 +891,14 @@ def demo_overview(month: str = Query(pattern=MONTH_PATTERN)):
 
 @app.get("/api/demo/transactions")
 def demo_transactions(month: str = Query(pattern=MONTH_PATTERN)):
+    ledger = get_ml_service().demo_ledger()
+    month_bounds(month)
+    if month < ledger.coverage_start.strftime("%Y-%m") or month > ledger.as_of.strftime("%Y-%m"):
+        return {"data_mode": "demo", "transactions": []}
     _, records = demo_month(month)
     records = records.rename(columns={"transaction_id": "id", "transaction_type": "type", "amount_inr": "amount",
                                        "date": "transaction_date"}).sort_values("transaction_date", ascending=False)
-    columns = ["id", "type", "amount", "category", "description", "transaction_date", "department", "transaction_status"]
+    columns = ["id", "type", "amount", "category", "description", "transaction_date", "department", "transaction_status", "vendor"]
     return {"data_mode": "demo", "transactions": records[columns].to_dict("records")}
 
 
@@ -890,11 +916,15 @@ def demo_departments(month: str = Query(pattern=MONTH_PATTERN)):
 
 
 @app.get("/api/demo/report")
-def demo_report(month: str = Query(pattern=MONTH_PATTERN)):
-    _, records = demo_month(month)
+def demo_report(month: str = Query(pattern=MONTH_PATTERN), period: Literal["month", "quarter", "year"] = "month"):
+    ledger, records = demo_month(month)
+    if period != "month":
+        window = pd.Period(month, freq="Q" if period == "quarter" else "Y")
+        records = ledger.records.loc[ledger.records["date"].between(window.start_time, window.end_time)]
+
     analysis = analyze_transactions(demo_finance_rows(records), month)
     narrative, narrative_status = generate_financial_narrative(analysis)
-    return {"data_mode": "demo", **analysis, "ai_status": narrative_status,
+    return {"data_mode": "demo", "period": period, **analysis, "ai_status": narrative_status,
             "ai_explanation": narrative.explanation if narrative else None,
             "insights": narrative.insights if narrative else []}
 
@@ -907,12 +937,84 @@ def demo_what_if(request: WhatIfRequest):
 
 from company import router as company_router
 
+from company import CsvInput, prepare_import
+
+
+@app.post("/api/demo/transactions/import-preview")
+def demo_import_preview(value: CsvInput):
+    rows, _ = prepare_import(value.content)
+    allowed = demo_config()["categories"]
+    for row in rows:
+        if row["status"] != "invalid" and (row["category"] not in allowed[row["type"]] or not row["description"].strip()):
+            row.update(status="invalid", error="Supply a description and a category for this transaction type.")
+    return {"rows": rows}
+
+
+from demo_session import DemoSessionMiddleware, create_session, mutate
+
+
+class DemoTransaction(TransactionCreate):
+    department: str
+    vendor: str = Field(default="", max_length=160)
+    transaction_status: Literal["posted", "pending", "voided"] = "posted"
+
+
+def demo_row(value, baseline):
+    if value.department not in baseline.departments or not (value.description or "").strip():
+        raise HTTPException(422, "Supply a description and valid demo department.")
+    day = pd.Timestamp(value.transaction_date)
+    if not baseline.coverage_start <= day <= baseline.as_of + pd.DateOffset(years=5):
+        raise HTTPException(422, "Transaction date is outside supported demo dates.")
+    if value.category not in set(baseline.records.loc[baseline.records["transaction_type"].eq(value.type), "category"]):
+        raise HTTPException(422, "Choose a valid category for the transaction type.")
+    return {"date": day, "department": value.department, "transaction_type": value.type,
+            "category": value.category, "description": value.description.strip(), "vendor": value.vendor.strip(),
+            "amount_inr": to_money(value.amount), "transaction_status": value.transaction_status,
+            "payment_method": "Unspecified"}
+
+
+@app.post("/api/demo/session")
+def open_demo_session(response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    return create_session()
+
+
+@app.post("/api/demo/transactions", status_code=201)
+def add_demo_transaction(value: DemoTransaction):
+    baseline = get_ml_service().demo
+    return {"id": mutate(baseline, [demo_row(value, baseline)])[0]}
+
+
+@app.put("/api/demo/transactions/{transaction_id}")
+def edit_demo_transaction(transaction_id: str, value: DemoTransaction):
+    baseline = get_ml_service().demo
+    return {"id": mutate(baseline, [demo_row(value, baseline)], target=transaction_id)[0]}
+
+
+@app.delete("/api/demo/transactions/{transaction_id}", status_code=204)
+def remove_demo_transaction(transaction_id: str):
+    mutate(get_ml_service().demo, [], target=transaction_id, delete=True)
+
+
+@app.post("/api/demo/transactions/import-confirm")
+def confirm_demo_import(value: CsvInput):
+    review = demo_import_preview(value)["rows"]
+    if any(row["status"] == "invalid" for row in review):
+        raise HTTPException(422, "Correct invalid CSV rows before importing.")
+    baseline = get_ml_service().demo
+    fields = ("transaction_date", "type", "amount", "category", "description", "department", "vendor")
+    rows = [demo_row(DemoTransaction(**{key: row[key] for key in fields}), baseline)
+            for row in review if row["status"] == "ready"]
+    inserted = mutate(baseline, rows, deduplicate=True)
+    return {"imported": len(inserted), "duplicates": len(review) - len(inserted)}
+
+
 app.include_router(company_router)
 core_app = app
 
 # Wrap the complete ASGI app so unhandled error responses also receive CORS headers.
 app = CORSMiddleware(
-    app=app,
+    app=DemoSessionMiddleware(app),
     allow_origins=[origin.strip() for origin in origins.split(",") if origin.strip()],
     allow_credentials=True,
     allow_methods=["*"],

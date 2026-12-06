@@ -13,6 +13,15 @@ export function resolveApiBase(configured, production) {
 }
 
 const API_URL = resolveApiBase(import.meta.env.VITE_API_URL, import.meta.env.PROD)
+const DEMO_KEY = 'finx-demo-session'
+let demoOpening
+async function openDemo() {
+  if (!globalThis.sessionStorage || globalThis.sessionStorage.getItem(DEMO_KEY)) return
+  demoOpening ??= request('/api/demo/session', {method:'POST'})
+    .then(({token})=>globalThis.sessionStorage?.setItem(DEMO_KEY,token))
+    .finally(()=>{demoOpening=undefined})
+  await demoOpening
+}
 async function request(path, options = {}) {
   if (!API_URL) throw new Error('Set VITE_API_URL to the FinX API origin and rebuild the frontend.')
   let response
@@ -22,6 +31,9 @@ async function request(path, options = {}) {
       headers: {
         ...(options.body ? { 'Content-Type': 'application/json' } : {}),
         ...options.headers,
+        ...((path.startsWith('/api/demo/') && path !== '/api/demo/session' || path.startsWith('/api/ml/')
+          || path === '/api/chat' && JSON.parse(options.body || '{}').data_mode === 'demo')
+          && globalThis.sessionStorage?.getItem(DEMO_KEY) ? {'X-FinX-Demo-Session':globalThis.sessionStorage?.getItem(DEMO_KEY)} : {}),
       },
     })
   } catch {
@@ -33,6 +45,7 @@ async function request(path, options = {}) {
   if (response.status === 204) return null
   const data = await response.json().catch(() => null)
   if (!response.ok) {
+    if (response.status === 410 && path.startsWith("/api/demo/")) globalThis.sessionStorage?.removeItem(DEMO_KEY)
     const detail = data?.detail
     throw new Error(
       typeof detail === 'string'
@@ -73,15 +86,32 @@ export const api = {
   companyImportTemplate: () => API_URL ? API_URL + '/api/company/import/template' : '',
   companyImportPreview: (workspace, content) => companyRequest(workspace, '/import/preview', 'POST', { content }),
   companyImportConfirm: (workspace, content, confirmation) => companyRequest(workspace, '/import/confirm', 'POST', { content, confirmation }),
-  demoConfig: () => request('/api/demo/config'),
+  transactionDraft: (workspace, data) => workspace ? companyRequest(workspace, '/transactions/draft', 'POST', data)
+    : request('/api/demo/transactions/draft', {method:'POST', body:JSON.stringify(data)}),
+  demoImportPreview: content => request('/api/demo/transactions/import-preview', {method:'POST',body:JSON.stringify({content})}),
+  demoConfig: async () => {
+    await openDemo()
+    try { return await request('/api/demo/config') }
+    catch (error) {
+      if (!globalThis.sessionStorage || globalThis.sessionStorage.getItem(DEMO_KEY)) throw error
+      await openDemo()
+      return request('/api/demo/config')
+    }
+  },
+  demoSave: (id, data) => request('/api/demo/transactions' + (id ? '/' + encodeURIComponent(id) : ''),
+    {method:id?'PUT':'POST',body:JSON.stringify(data)}),
+  demoRemove: id => request('/api/demo/transactions/'+encodeURIComponent(id),{method:'DELETE'}),
+  demoImportConfirm: content => request('/api/demo/transactions/import-confirm',{method:'POST',body:JSON.stringify({content})}),
   demoOverview: (month) => request(`/api/demo/overview?${queryString({ month })}`),
   demoTransactions: (month) => request(`/api/demo/transactions?${queryString({ month })}`),
   demoDepartments: (month) => request(`/api/demo/departments?${queryString({ month })}`),
-  demoReport: (month) => request(`/api/demo/report?${queryString({ month })}`),
+  demoReport: (month, period = "month") => request(`/api/demo/report?${queryString(period === "month" ? {month} : {month,period})}`),
   demoScenario: (scenario) => request('/api/demo/what-if', {
     method: 'POST',
     body: JSON.stringify(scenario),
   }),
+  forecastDashboard: (department, as_of, narrative = false) =>
+    request('/api/demo/forecast-dashboard?' + queryString({department, as_of, narrative})),
   forecasts: (department, asOf) => request(`/api/ml/forecasts?${queryString({ department, as_of: asOf, data_mode: 'demo' })}`),
   anomalies: (department, month, limit = 25) => request(`/api/ml/anomalies?${queryString({ department, month, limit, data_mode: 'demo' })}`),
   predictiveBudget: (department, asOf) => request(`/api/ml/budget-alerts?${queryString({ department, as_of: asOf, data_mode: 'demo' })}`),

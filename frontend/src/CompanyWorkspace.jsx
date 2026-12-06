@@ -8,55 +8,6 @@ import { useFinxRequest } from './useFinxRequest'
 const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
 const amount = (value) => value == null ? '—' : money.format(Number(value))
 
-function CsvImport({ workspace, refresh }) {
-  const [preview, setPreview] = useState(null)
-  const [content, setContent] = useState('')
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
-  const [working, setWorking] = useState(false)
-  async function read(event) {
-    const file = event.target.files[0]
-    setPreview(null)
-    setError('')
-    setMessage('')
-    if (!file) return
-    if (file.size > 300000) { setError('Choose a CSV file under 300 KB.'); return }
-    setWorking(true)
-    try {
-      const source = await file.text()
-      setPreview(await api.companyImportPreview(workspace, source))
-      setContent(source)
-    } catch (e) { setError(e.message) }
-    finally { setWorking(false) }
-  }
-  async function confirm() {
-    setWorking(true)
-    setError('')
-    try {
-      const result = await api.companyImportConfirm(workspace, content, preview.confirmation)
-      setPreview(null)
-      setMessage('Imported ' + result.imported + '; skipped ' + result.duplicates + ' duplicates.')
-      refresh()
-    } catch (e) { setError(e.message) }
-    finally { setWorking(false) }
-  }
-  return <section className="fx-panel">
-    <h2>Bulk transactions</h2>
-    <p><a href={api.companyImportTemplate()} download>Download CSV template</a></p>
-    <label className="fx-field">Preview CSV<input type="file" accept=".csv,text/csv" disabled={working} onChange={read} /></label>
-    <ErrorMessage>{error}</ErrorMessage>
-    {working && <Loading>Processing CSV…</Loading>}
-    {message && <p role="status">{message}</p>}
-    {preview && <>
-      <div className="fx-table-wrap"><table className="fx-table">
-        <thead><tr><th>Row</th><th>Status</th><th>Date</th><th>Amount</th><th>Details</th></tr></thead>
-        <tbody>{preview.rows.map((row) => <tr key={row.row}><td>{row.row}</td><td>{row.status}</td><td>{row.transaction_date}</td><td>{row.amount}</td><td>{row.error || row.description || row.category}</td></tr>)}</tbody>
-      </table></div>
-      <button className="fx-primary" disabled={working || !preview.ready || preview.rows.some((row) => row.status === 'invalid')} onClick={confirm}>Confirm {preview.ready} transactions</button>
-    </>}
-  </section>
-}
-
 function Activity({ workspace, month, departments, role }) {
   const [revision, setRevision] = useState(0)
   const refresh = () => setRevision((value) => value + 1)
@@ -110,8 +61,8 @@ function Activity({ workspace, month, departments, role }) {
       </form>}
       {status('budget')}
     </section>
-    <CorporateTransactions month={month} departments={departments} workspace={workspace} onChange={refresh} refreshKey={revision} />
-    <CsvImport workspace={workspace} refresh={refresh} />
+    <CorporateTransactions month={month} departments={departments} workspace={workspace} onChange={refresh} refreshKey={revision} anomalyRows={value('predictions')?.anomalies} />
+
     <section className="fx-panel">
       <h2>Company forecast and anomaly review</h2>
       {!departments.length ? <p>Provision a department to use department predictions.</p> : <form className="fx-form" onSubmit={submit('predictions', (data) => api.companyPredictions(workspace, month, data.department_id))}>

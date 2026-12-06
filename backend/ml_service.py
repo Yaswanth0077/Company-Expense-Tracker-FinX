@@ -86,7 +86,8 @@ class MLService:
     def demo_ledger(self):
         if self.demo is None:
             raise HTTPException(503, "The verified synthetic corporate ledger is unavailable.")
-        return self.demo
+        from demo_session import effective_ledger
+        return effective_ledger(self.demo)
 
     def metrics(self):
         return {"evaluation_data": "synthetic", "models": {
@@ -103,6 +104,8 @@ class MLService:
                            anomaly_detector=self.models.get("anomaly_detector") if corporate_demo else None)
 
     def demo_forecast(self, department, cutoff):
+        if pd.Timestamp(cutoff) > self.demo.as_of:
+            raise ValueError("Forecast cutoff exceeds observed synthetic history.")
         bundle = self.require("expense_forecaster")
         ledger = self.demo_ledger()
         records = ledger.records.loc[ledger.records["department"].eq(department)].copy()
@@ -123,6 +126,8 @@ class MLService:
         return predict_budget(bundle, records, department, budget.iloc[0], cutoff)
 
     def demo_anomalies(self, department, start, end, limit):
+        if pd.Timestamp(end) > self.demo.as_of:
+            raise HTTPException(422, "Anomaly cutoff exceeds observed synthetic history.")
         model = self.require("anomaly_detector")
         ledger = self.demo_ledger()
         if start <= pd.Timestamp(model["reference_through"]):
@@ -132,7 +137,9 @@ class MLService:
         if history.empty:
             return {"scored": 0, "flagged": 0, "transactions": []}
         features = transform_expenses(history)
-        selected = history["department"].eq(department) & history["date"].between(start, end)
+        selected = history["date"].between(start, end)
+        if department is not None:
+            selected &= history["department"].eq(department)
         selected &= history["transaction_status"].eq("posted")
         entries = features.loc[history.index[selected], list(model["feature_schema"])].copy()
         if entries.empty:

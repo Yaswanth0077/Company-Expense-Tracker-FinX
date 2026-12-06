@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import exportCsv from './exportCsv'
+import { useEffect, useState } from 'react'
 import { api } from './api'
 import AnalystConversation from './AnalystConversation'
 import { EmptyState, ErrorMessage, Loading } from './FinanceApp'
@@ -123,19 +124,69 @@ export function DepartmentsPage({ month, config, department, setDepartment }) {
   </>
 }
 
-export function ForecastsPage({ month, config, department, setDepartment }) {
+function ForecastChart({ data }) {
+  const [selected, setSelected] = useState(null)
+  const rows = [...data.history, ...data.forecasts]
+  const maximum = Math.max(1, ...rows.map(row => row.actual_inr ?? row.forecast_inr))
+  const detail = rows.find(row => row.week_start === selected) || rows.at(-1)
+  return <figure className="forecast-chart">
+    <figcaption>Weekly expenses · INR</figcaption>
+    <p><span className="forecast-key actual">Actual posted</span><span className="forecast-key predicted">Forecast</span></p>
+    <div className="forecast-bars">{rows.map(row => {
+      const actual = row.actual_inr != null
+      const value = row.actual_inr ?? row.forecast_inr
+      return <button key={row.week_start} type="button" className={actual ? 'actual' : 'predicted'}
+        aria-label={row.week_start + ' ' + (actual ? 'actual ' : 'forecast ') + amount(value)}
+        aria-pressed={row === detail} title={row.week_start + ' · ' + amount(value)}
+        onClick={() => setSelected(row.week_start)} style={{height: Math.max(3,value/maximum*100)+'%'}} />
+    })}</div>
+    <div className="forecast-axis"><span>{rows[0].week_start}</span><span>{rows.at(-1).week_end}</span></div>
+    <p aria-live="polite">{detail.week_start} to {detail.week_end} · {detail.actual_inr != null ? 'Actual' : 'Forecast'} {amount(detail.actual_inr ?? detail.forecast_inr)}</p>
+  </figure>
+}
+
+export function ForecastsPage({ month, config }) {
+  const [scope, setScope] = useState('company')
   const [date, setDate] = useState('')
-  const cutoff = date || month + '-15'
-  const result = useFinxRequest(api.forecasts, department, cutoff)
-  return <Panel title="Four-week expense forecast" subtitle="Nonnegative projections for upcoming full weeks" action={<div className="fx-controls">
-    <DepartmentSelect departments={config.departments} department={department} onChange={setDepartment} />
-    <label className="fx-field">As of<input type="date" value={cutoff} onChange={(event) => setDate(event.target.value)} /></label>
+  const cutoff = date.startsWith(month + '-') ? date : month + '-15'
+  const result = useFinxRequest(api.forecastDashboard, scope, cutoff)
+  const [analysis, setAnalysis] = useState(null)
+  const key = scope + cutoff
+  async function explain() {
+    setAnalysis({key, loading:true})
+    try { setAnalysis({key, data:await api.forecastDashboard(scope, cutoff, true)}) }
+    catch (error) { setAnalysis({key, error:error.message}) }
+  }
+  return <Panel title="Expense forecasting" subtitle="Synthetic demo · Point-in-time projections" action={<div className="fx-controls">
+    <label className="fx-field">Scope<select value={scope} onChange={e=>setScope(e.target.value)}><option value="company">Company-wide</option>{config.departments.map(name=><option key={name}>{name}</option>)}</select></label>
+    <label className="fx-field">Forecast date<input type="date" value={cutoff} min={month+'-01'} max={new Date(Number(month.slice(0,4)),Number(month.slice(5)),0).getDate().toString().padStart(2,'0').replace(/^/,month+'-')} onChange={e=>setDate(e.target.value)} /></label>
+    <a href="#demo/reports/what-if">Open What-If Simulator</a>
   </div>}>
-    <Resource result={result}>{({ forecasts }) => {
-      const max = Math.max(1, ...forecasts.map((row) => row.forecast_inr))
-      return forecasts.length ? <div className="fx-forecast">{forecasts.map((row) => <div key={row.week_start}>
-        <span>Week of {dateOnly(row.week_start)}</span><i><b style={{ width: row.forecast_inr / max * 100 + '%' }} /></i><strong>{amount(row.forecast_inr)}</strong>
-      </div>)}</div> : <EmptyState title="No forecast returned" text="Select another date or department." />
+    <Resource result={result}>{data => {
+      const budget = data.budget
+      const rows = data.forecasts.map((row,index) => {
+        const prior = index ? data.forecasts[index-1].forecast_inr : data.history.at(-1)?.actual_inr
+        return [row.week_start,row.week_end,row.forecast_inr,prior == null ? null : Math.round((row.forecast_inr-prior)*100)/100]
+      })
+      const columns = ['Week starts','Week ends','Forecast (INR)','Change from previous forecast or last actual (INR)']
+      return <>
+        <div className="ledger-kpis">{[['Four-week forecast',amount(data.forecast_total_inr)],['Weekly average',amount(data.average_inr)],['Peak week · '+data.peak.week_start,amount(data.peak.forecast_inr)],['Monthly budget risk',budget?.risk || 'Budget unavailable']].map(([label,value])=><div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>
+        <ForecastChart data={data}/>
+        <h3>Weekly forecast details</h3>
+        <button className="fx-secondary" onClick={()=>exportCsv({columns,rows},'finx-forecast.csv')}>Export CSV</button>
+        <div className="fx-table-wrap"><table className="fx-table"><thead><tr>{columns.map(label=><th scope="col" key={label}>{label}</th>)}</tr></thead><tbody>{rows.map(row=><tr key={row[0]}>{row.map((value,i)=><td key={i}>{i>1?amount(value):value}</td>)}</tr>)}</tbody></table></div>
+        <section className="forecast-section"><h3>Calendar-month budget · {month}</h3>{budget?
+          <dl className="fx-details">{[['Allocated',amount(budget.allocated_budget_inr)],['Posted through cutoff',amount(budget.actual_to_date_inr)],['Forecast remaining',amount(budget.forecast_remaining_inr)],['Projected month end',amount(budget.projected_expenses_inr)],['Projected utilization',percent(budget.utilization)],['Projected overspend',amount(budget.overspend)]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>:<p>Budget coverage is incomplete for the selected scope.</p>}</section>
+        <section className="forecast-section"><h3>Forecast interpretation</h3>
+          <p>Review commitments for the week of {data.peak.week_start}, the highest projected week. {budget?.overspend>0?'Review upcoming commitments against the projected monthly overspend.':'Track weekly actuals against the projections.'}</p>
+          <button className="fx-secondary" disabled={analysis?.loading} onClick={explain}>{analysis?.loading?'Analyzing…':'Generate interpretation'}</button>
+          {analysis?.key===key && analysis.data && <p><strong>{analysis.data.provider==='groq'?'Groq':'Local analysis'}</strong> · {analysis.data.observation} {analysis.data.recommendation}</p>}
+          {analysis?.key===key && <ErrorMessage>{analysis.error}</ErrorMessage>}
+        </section>
+        <section className="forecast-section"><h3>Model evaluation</h3><p>{data.model || 'Evaluation unavailable'} · Trained on synthetic expenses through {dateOnly(data.training_end)}.</p>
+          {data.test_metrics && <p>Held-out department-week MAE {amount(data.test_metrics.mae_inr)} · RMSE {amount(data.test_metrics.rmse_inr)} · R² {number.format(data.test_metrics.r2)}</p>}
+          <p>Point forecasts only. Monthly remaining spend prorates weekly projections across calendar days. Company forecasts sum department projections.</p></section>
+      </>
     }}</Resource>
   </Panel>
 }
@@ -188,8 +239,10 @@ export function AnalystPage({ month }) {
 }
 
 export function ReportsPage({ month }) {
-  const report = useFinxRequest(api.demoReport, month)
+  const [period, setPeriod] = useState("month")
+  const report = useFinxRequest(api.demoReport, month, period)
   const [scenario, setScenario] = useState(null)
+  useEffect(() => { if (location.hash.endsWith('/what-if')) document.getElementById('what-if-simulator')?.focus() }, [])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   async function simulate(event) {
@@ -203,15 +256,20 @@ export function ReportsPage({ month }) {
     finally { setBusy(false) }
   }
   return <>
-    <Panel title="Monthly financial report" subtitle={titleMonth(month)}>
+    <Panel title="Financial report" subtitle={titleMonth(month)} action={<label className="fx-field">Report period<select value={period} onChange={e=>setPeriod(e.target.value)}><option value="month">Monthly</option><option value="quarter">Quarterly</option><option value="year">Yearly</option></select></label>}>
       <Resource result={report}>{(data) => <>
         <p>{data.ai_explanation || 'No financial activity was recorded.'}</p>
         <dl className="fx-details"><div><dt>Revenue</dt><dd>{amount(data.total_income)}</dd></div><div><dt>Expenses</dt><dd>{amount(data.total_expenses)}</dd></div><div><dt>Operating surplus</dt><dd>{amount(data.net_profit)}</dd></div><div><dt>Profit margin</dt><dd>{percent(data.profit_margin)}</dd></div></dl>
+        <button className="fx-secondary" onClick={() => exportCsv({
+          columns: ['Line item', 'Amount (INR)'],
+          rows: [['Revenue', data.total_income], ['Expenses', data.total_expenses],
+            ['Operating surplus', data.net_profit], ...data.category_breakdown.map(row => [row.category, row.amount])],
+        }, 'finx-' + period + '-report-' + month + '.csv')}>Export report CSV</button>
         {data.category_breakdown.length > 0 && <div className="fx-table-wrap"><table className="fx-table"><thead><tr><th>Category</th><th>Amount</th><th>Share of expenses</th></tr></thead>
           <tbody>{data.category_breakdown.map((row) => <tr key={row.category}><th scope="row">{row.category}</th><td>{amount(row.amount)}</td><td>{percent(row.percent_of_expenses)}</td></tr>)}</tbody></table></div>}
       </>}</Resource>
     </Panel>
-    <Panel title="What-if analysis" subtitle="Apply planned changes to the posted monthly totals.">
+    <div id="what-if-simulator" tabIndex={-1}><Panel title="What-if analysis" subtitle="Apply planned changes to the posted monthly totals.">
       <form className="fx-form" onSubmit={simulate}>
         <label className="fx-field">Revenue change (%)<input name="income_change_percent" type="number" min="-100" max="1000" step="0.01" defaultValue="0" required /></label>
         <label className="fx-field">Expense change (%)<input name="expense_change_percent" type="number" min="-100" max="1000" step="0.01" defaultValue="0" required /></label>
@@ -221,7 +279,7 @@ export function ReportsPage({ month }) {
       </form>
       <ErrorMessage>{error}</ErrorMessage>
       {scenario && <p className="fx-notice"><strong>Projected surplus {amount(scenario.projected_profit)}.</strong> {scenario.explanation}</p>}
-    </Panel>
+    </Panel></div>
   </>
 }
 

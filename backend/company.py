@@ -20,8 +20,7 @@ from main import (MONTH_PATTERN, TransactionCreate, WhatIfRequest, analyze_trans
 from anomaly_features import describe_anomaly, transform_expenses
 from expense_forecast import forecast_department_expenses, predict_budget
 from finx_analyst import AuthorizedLedger
-from conversation import History, converse, org_allowed
-from financial_tools import FinancialTools
+from conversation import History
 
 router = APIRouter(prefix="/api/company")
 COLUMNS = ("transaction_date", "type", "amount", "category", "description", "department", "vendor")
@@ -243,9 +242,11 @@ def import_template():
                     headers={"Content-Disposition": "attachment; filename=finx-transactions.csv"})
 
 
-def prepare_import(content, scope):
+def prepare_import(content, scope=None):
     reader = csv.DictReader(io.StringIO(content.lstrip("\ufeff")), strict=True)
-    departments = scope.departments()
+    from uuid import NAMESPACE_DNS, uuid5
+    departments = (scope.departments() if scope else
+                   {str(uuid5(NAMESPACE_DNS, name)): name for name in get_ml_service().demo_ledger().departments})
     by_name = {name.casefold(): key for key, name in departments.items()}
     try:
         if tuple(reader.fieldnames or ()) != COLUMNS:
@@ -271,12 +272,12 @@ def prepare_import(content, scope):
             payload = value.model_dump(mode="json")
             month = value.transaction_date.isoformat()[:7]
             if month not in existing:
-                existing[month] = {fingerprint(item) for item in period(scope, month)}
+                existing[month] = {fingerprint(item) for item in period(scope, month)} if scope else set()
             key = fingerprint(payload)
             status = "duplicate" if key in existing[month] else "ready"
             if status == "ready":
                 existing[month].add(key)
-                ready.append({**payload, "organization_id": scope.organization, "user_id": scope.user, "import_key": key})
+                ready.append({**payload, "organization_id": scope.organization, "user_id": scope.user, "import_key": key} if scope else payload)
             preview.append({"row": index, "status": status, **fields, "department": name})
         except ValidationError as error:
             preview.append({"row": index, "status": "invalid",
@@ -285,6 +286,14 @@ def prepare_import(content, scope):
         except ValueError as error:
             preview.append({"row": index, "status": "invalid", "error": str(error)})
     return preview, ready
+
+
+from transaction_entry import EntryText, draft
+
+
+@router.post("/transactions/draft")
+def company_entry(value: EntryText, scope: CompanyScope = Depends(company_scope)):
+    return draft(value, scope.departments().values(), get_ml_service().classify_expense, setting, external=False)
 
 
 @router.post("/import/preview")
@@ -332,46 +341,8 @@ def ml_records(rows, departments):
 
 @router.post("/analyst")
 def analyst(value: AnalystInput, scope: CompanyScope = Depends(company_scope)):
-    def fallback():
-        return local_analyst(value, scope)
-
-    if not org_allowed(setting, scope.organization, value.allow_external):
-        return {**fallback(), "response_mode": "local", "provider_status": "external_not_authorized", "tables": []}
-
-    names = {name: identifier for identifier, name in scope.departments().items()}
-    periods = {}
-    predictions_by_period = {}
-
-    def cached(month):
-        if month not in periods:
-            periods[month] = period(scope, month)
-        return periods[month]
-
-    def records(month, department):
-        rows = cached(month)
-        return [row for row in rows if row.get("department_id") == names[department]] if department else rows
-
-    def scoring(month, department):
-        key = (month, department)
-        if key not in predictions_by_period:
-            predictions_by_period[key] = predictions(UUID(names[department]), month, scope)
-        return predictions_by_period[key]
-
-    def forecast(month, department):
-        result = scoring(month, department)
-        if not result.get("forecast"):
-            raise HTTPException(422, result.get("forecast_unavailable", result.get("reason", "Forecast unavailable.")))
-        return result["forecast"]
-
-    def anomalies(month, department):
-        result = scoring(month, department)
-        if "anomalies" not in result or result.get("anomalies_unavailable"):
-            raise HTTPException(422, result.get("anomalies_unavailable", result.get("reason", "Anomaly review unavailable.")))
-        return {"flagged": len(result["anomalies"])}
-
-    tools = FinancialTools(names, records, lambda month: budget_rows(scope, month, cached(month)), forecast, anomalies)
-    return {"source": "real", **converse(value.message, value.history, value.month, tools, fallback, setting,
-                                        external_allowed=True)}
+    return {**local_analyst(value, scope), "response_mode": "local",
+            "provider_status": "external_not_authorized", "tables": []}
 
 
 def local_analyst(value, scope):

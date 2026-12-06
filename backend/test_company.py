@@ -200,28 +200,20 @@ class CompanyWorkflowTests(unittest.TestCase):
         self.file.write_text(json.dumps(state), encoding="utf-8")
         self.call("PUT", "/budgets", {"month": "2027-01", "allocated_budget": "1000"}, status=403)
 
-    def test_company_requires_allowlist_and_consent_before_groq_uses_new_records(self):
+    def test_company_analyst_never_sends_real_data_to_groq(self):
         import conversation
-        from test_conversation import client_with, completion
 
         self.call("POST", "/transactions", {"transaction_date": "2027-01-15",
                   "type": "income", "amount": "4567.80", "description": "Private raw invoice"}, status=201)
         payload = {"month": "2027-01", "message": "Revenue"}
-        for allowlist, consent in (("", True), (ORG, False)):
+        for allowlist, consent in (("", True), (ORG, False), (ORG, True)):
             with (patch.object(company, "setting", return_value=allowlist),
                   patch.object(conversation, "groq_client", side_effect=AssertionError("Unauthorized network call"))):
                 answer = self.call("POST", "/analyst", {**payload, "allow_external": consent})
             self.assertEqual(answer["response_mode"], "local")
-        provider = client_with(completion(name="financial_summary", arguments={"months": ["2027-01"]}),
-                               completion("Here are the recorded results."))
-        with (patch.object(company, "setting", return_value=ORG),
-              patch.object(conversation, "groq_client", return_value=(provider, conversation.DEFAULT))):
-            answer = self.call("POST", "/analyst", {**payload, "allow_external": True})
-            self.call("POST", "/analyst", {**payload, "allow_external": True}, status=403,
-                      headers={**HEADERS, "X-FinX-Organization": OTHER})
-        self.assertEqual(answer["response_mode"], "groq")
-        self.assertEqual(answer["tables"][0]["rows"][0][1], "4567.80")
-        self.assertNotIn("Private raw invoice", str(provider.chat.completions.create.call_args_list))
+            self.assertIn("4,567.80", answer["response"])
+        self.call("POST", "/analyst", {**payload, "allow_external": True}, status=403,
+                  headers={**HEADERS, "X-FinX-Organization": OTHER})
 
     def test_company_predictions_use_updated_history_and_handle_sparse_data(self):
         class FixedDate(date):

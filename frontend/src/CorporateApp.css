@@ -177,3 +177,50 @@
   .fx-nav a { padding-inline: 6px; font-size: 11px; white-space: normal; }
   .fx-forecast > div { gap: 6px; }
 }
+
+.analyst-workspace {max-width:1100px;margin:auto;padding:clamp(15px,3vw,38px);color:#0b1220}
+.analyst-workspace .fx-chat {max-height:none;overflow:visible;background:white;border:0;padding:18px 0}
+.analyst-tools,.analyst-prompts,.analyst-kpis {display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.analyst-tools span {margin-right:auto;color:#465571;font-size:.86rem}
+.analyst-workspace button:not(.fx-primary),.analyst-tools select {border:1px solid #d9deed;border-radius:9px;background:white;color:#39377b;padding:7px 11px;cursor:pointer}
+.analyst-welcome {padding:clamp(25px,5vw,74px) 0}
+.analyst-welcome h2 {font-size:clamp(23px,3vw,38px);letter-spacing:-.04em}
+.analyst-prompts button,.analyst-kpis div {flex:1 1 140px;text-align:left}
+.analyst-prompts small,.analyst-kpis small {display:block;color:#526079;margin-bottom:7px}
+.analyst-workspace .fx-message.answer {max-width:100%;background:white;padding:12px 0}
+.analyst-workspace .fx-message-stack {margin-bottom:24px;min-width:0}
+.analyst-kpis div {background:#f1f4fc;border-radius:10px;padding:14px}
+.analyst-workspace figure {margin:16px 0;padding:14px;background:#f8fafa;border-radius:12px;font-size:.8rem}
+.analyst-workspace svg {width:100%;max-height:250px}
+.analyst-bar {display:grid;grid-template-columns:minmax(85px,1fr) 1fr auto;align-items:center;gap:8px;margin:8px 0}
+.analyst-bar meter {width:100%;accent-color:#14b8a6}
+.analyst-workspace .fx-chat-form {position:sticky;bottom:0;background:white;padding:12px 0;align-items:center}
+.analyst-workspace textarea {flex:1;min-width:0;font:inherit;padding:12px;border:1px solid #cbd1e5;border-radius:12px;resize:vertical}
+.analyst-workspace caption {text-align:left;padding:10px 0}
+.analyst-workspace .fx-table-wrap {max-width:100%;overflow-x:auto}
+.analyst-workspace .fx-message-stack {grid-template-columns:minmax(0,1fr)}
+.analyst-workspace .fx-message.answer {min-width:0;border:0}
+.analyst-workspace .fx-message {overflow-wrap:anywhere}
+
+.ledger-kpis,.ledger-filters {display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:16px 0}
+.ledger-kpis div {padding:18px;border-radius:12px;background:#f5f6fd;border-top:3px solid #4f46e5}
+.ledger-kpis div:first-child {border-color:#14b8a6}.ledger-kpis div:nth-child(2){border-color:#a65c32}
+.ledger-kpis strong,.ledger-kpis small {display:block}.ledger-kpis strong {margin-top:6px;font-size:clamp(16px,2vw,22px)}
+.ledger-filters {align-items:end}.ledger-filters label{text-transform:capitalize;min-width:0}.ledger-filters input,.ledger-filters select{width:100%}
+.ledger-type {display:inline-block;padding:3px 8px;border-radius:12px;background:#fff2ea;color:#873f1c}
+.ledger-type.income {background:#def8ef;color:#086357}
+.entry-dialog {width:min(620px,94vw);max-height:90dvh;padding:24px;border:0;border-radius:16px;color:#0b1220;box-shadow:0 18px 90px #11182745}
+.entry-dialog::backdrop{background:#0b122080}.entry-dialog header{display:flex;justify-content:space-between;align-items:center}
+.entry-dialog header button{border:0;background:#f0f1fb;border-radius:8px;font-size:22px}.entry-dialog .fx-transaction-form {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.entry-dialog .wide,.entry-dialog .fx-form-actions,.entry-dialog [role=alert]{grid-column:1/-1}
+.entry-quick{display:grid;gap:16px}.entry-quick textarea{min-height:100px;font:inherit;padding:12px}.entry-dialog .fx-suggestions{margin:15px 0}
+@media(max-width:520px){.entry-dialog .fx-transaction-form{grid-template-columns:1fr}.ledger-panel .fx-table{min-width:780px}}
+
+.forecast-chart {margin:24px 0;background:#f6f7fc;border-radius:14px;padding:16px}
+.forecast-bars {display:flex;height:200px;align-items:flex-end;gap:clamp(2px,1vw,10px);border-bottom:1px solid #bcc5d8}
+.forecast-bars button {flex:1;min-width:0;border:0;border-radius:5px 5px 0 0;cursor:pointer}
+.forecast-bars .actual,.forecast-key.actual {background:#087d72;color:white}
+.forecast-bars .predicted,.forecast-key.predicted {background:#5146bb;color:white}
+.forecast-bars [aria-pressed=true] {outline:2px solid #101a36;outline-offset:2px}
+.forecast-key {display:inline-block;border-radius:5px;padding:3px 8px;margin-right:8px}
+.forecast-axis {display:flex;justify-content:space-between;margin-top:6px}
+.forecast-section {margin-top:22px}
