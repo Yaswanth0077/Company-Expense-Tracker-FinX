@@ -14,6 +14,7 @@ export function resolveApiBase(configured, production) {
 
 const API_URL = resolveApiBase(import.meta.env.VITE_API_URL, import.meta.env.PROD)
 const DEMO_KEY = 'finx-demo-session'
+export const demoSessionEvents = new EventTarget()
 let demoOpening
 async function openDemo() {
   if (!globalThis.sessionStorage || globalThis.sessionStorage.getItem(DEMO_KEY)) return
@@ -22,7 +23,13 @@ async function openDemo() {
     .finally(()=>{demoOpening=undefined})
   await demoOpening
 }
-async function request(path, options = {}) {
+async function request(path, options = {}, retry = true) {
+  const demo = path.startsWith('/api/demo/') && path !== '/api/demo/session'
+    || path.startsWith('/api/ml/') && !path.includes('data_mode=real')
+    || path === '/api/chat' && JSON.parse(options.body || '{}').data_mode === 'demo'
+  const storage = globalThis.sessionStorage
+  if (demo) await openDemo()
+  const token = demo ? storage?.getItem(DEMO_KEY) : null
   if (!API_URL) throw new Error('Set VITE_API_URL to the FinX API origin and rebuild the frontend.')
   let response
   try {
@@ -31,9 +38,7 @@ async function request(path, options = {}) {
       headers: {
         ...(options.body ? { 'Content-Type': 'application/json' } : {}),
         ...options.headers,
-        ...((path.startsWith('/api/demo/') && path !== '/api/demo/session' || path.startsWith('/api/ml/')
-          || path === '/api/chat' && JSON.parse(options.body || '{}').data_mode === 'demo')
-          && globalThis.sessionStorage?.getItem(DEMO_KEY) ? {'X-FinX-Demo-Session':globalThis.sessionStorage?.getItem(DEMO_KEY)} : {}),
+        ...(token ? {'X-FinX-Demo-Session': token} : {}),
       },
     })
   } catch {
@@ -42,16 +47,29 @@ async function request(path, options = {}) {
     )
   }
 
+  const safeToRetry = !options.method || options.method === 'GET'
+    || ['/api/chat', '/api/demo/what-if', '/api/demo/transactions/draft',
+      '/api/demo/transactions/import-preview'].includes(path)
   if (response.status === 204) return null
   const data = await response.json().catch(() => null)
   if (!response.ok) {
-    if (response.status === 410 && path.startsWith("/api/demo/")) globalThis.sessionStorage?.removeItem(DEMO_KEY)
+    if (token && response.status === 410 && data?.code === 'demo_session_expired') {
+      if (storage.getItem(DEMO_KEY) === token) {
+        storage.removeItem(DEMO_KEY)
+        demoSessionEvents.dispatchEvent(new Event('expired'))
+      }
+      if (retry && safeToRetry) return request(path, options, false)
+    }
     const detail = data?.detail
     throw new Error(
       typeof detail === 'string'
         ? detail
         : `Request failed with status ${response.status}.`,
     )
+  }
+  if (token && storage.getItem(DEMO_KEY) !== token) {
+    if (retry && safeToRetry) return request(path, options, false)
+    throw new Error('The demo session changed. Refresh the dashboard and review the current data.')
   }
   return data
 }
@@ -89,15 +107,7 @@ export const api = {
   transactionDraft: (workspace, data) => workspace ? companyRequest(workspace, '/transactions/draft', 'POST', data)
     : request('/api/demo/transactions/draft', {method:'POST', body:JSON.stringify(data)}),
   demoImportPreview: content => request('/api/demo/transactions/import-preview', {method:'POST',body:JSON.stringify({content})}),
-  demoConfig: async () => {
-    await openDemo()
-    try { return await request('/api/demo/config') }
-    catch (error) {
-      if (!globalThis.sessionStorage || globalThis.sessionStorage.getItem(DEMO_KEY)) throw error
-      await openDemo()
-      return request('/api/demo/config')
-    }
-  },
+  demoConfig: () => request('/api/demo/config'),
   demoSave: (id, data) => request('/api/demo/transactions' + (id ? '/' + encodeURIComponent(id) : ''),
     {method:id?'PUT':'POST',body:JSON.stringify(data)}),
   demoRemove: id => request('/api/demo/transactions/'+encodeURIComponent(id),{method:'DELETE'}),

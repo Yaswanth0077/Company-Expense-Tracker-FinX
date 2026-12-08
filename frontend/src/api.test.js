@@ -175,3 +175,42 @@ describe('backend API client', () => {
     expect(fetchMock.mock.calls[3][1].method).toBe('DELETE')
   })
 })
+
+it('shares one replacement session across parallel demo and ML requests after a restart', async () => {
+  const storage = new Map([['finx-demo-session', 'stale']])
+  vi.stubGlobal('sessionStorage', {
+    getItem: key => storage.get(key),
+    setItem: (key, value) => storage.set(key, value),
+    removeItem: key => storage.delete(key),
+  })
+  let openings = 0
+  vi.stubGlobal('fetch', vi.fn(async (url, options) => {
+    if (url.endsWith('/api/demo/session')) {
+      openings++
+      return Response.json({token: 'replacement'})
+    }
+    if (options.headers['X-FinX-Demo-Session'] === 'stale') {
+      return Response.json({code: 'demo_session_expired'}, {status: 410})
+    }
+    return Response.json({session: options.headers['X-FinX-Demo-Session']})
+  }))
+  const results = await Promise.all([api.demoOverview('2026-11'), api.anomalies('Engineering','2026-11'), api.demoConfig()])
+  expect(results).toEqual(Array(3).fill({session: 'replacement'}))
+  expect(openings).toBe(1)
+  expect(await api.demoConfig()).toEqual({session: 'replacement'})
+  expect(openings).toBe(1)
+})
+
+it('does not replay an expired demo write into a replacement session', async () => {
+  const storage = new Map([['finx-demo-session', 'stale']])
+  vi.stubGlobal('sessionStorage', {
+    getItem: key => storage.get(key),
+    removeItem: key => storage.delete(key),
+  })
+  const fetchMock = vi.fn(async () => Response.json({
+    code: 'demo_session_expired', detail: 'Demo session expired.',
+  }, {status: 410}))
+  vi.stubGlobal('fetch', fetchMock)
+  await expect(api.demoSave(null, {})).rejects.toThrow('Demo session expired.')
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+})

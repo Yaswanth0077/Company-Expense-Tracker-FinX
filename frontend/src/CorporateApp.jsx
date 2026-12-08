@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api } from './api'
+import { api, demoSessionEvents } from './api'
 import { ErrorMessage, Loading } from './FinanceApp'
 import {
   AnalystPage, AnomaliesPage, DepartmentsPage, ForecastsPage,
@@ -22,6 +22,7 @@ const route = () => {
 }
 
 export default function CorporateApp() {
+  const [renewed, setRenewed] = useState(false)
   const [revision, setRevision] = useState(0)
   const configRequest = useFinxRequest(api.demoConfig, revision)
   const [page, setPage] = useState(route)
@@ -35,8 +36,13 @@ export default function CorporateApp() {
 
   useEffect(() => {
     const change = () => { setPage(route()); setMenu(false) }
+    const expire = () => { setRenewed(true); setRevision(value => value + 1) }
     window.addEventListener('hashchange', change)
-    return () => window.removeEventListener('hashchange', change)
+    demoSessionEvents.addEventListener('expired', expire)
+    return () => {
+      window.removeEventListener('hashchange', change)
+      demoSessionEvents.removeEventListener('expired', expire)
+    }
   }, [])
 
   function navigate(next) {
@@ -77,7 +83,8 @@ export default function CorporateApp() {
           {month && !['settings', 'performance', 'workspace'].includes(page) && <label className="fx-field fx-period">Reporting period<input aria-label="Reporting period" type="month" min={page === 'transactions' ? undefined : config.first_month} max={page === 'transactions' ? undefined : config.last_month}
             value={month} onChange={(event) => setSelectedMonth(event.target.value)} /></label>}
         </div>
-        {page === 'performance' ? <PerformancePage /> : configRequest.loading ? <Loading>Opening FinX workspace…</Loading> : configRequest.error ? <ErrorMessage>{configRequest.error}</ErrorMessage> : page === 'transactions' ? (
+        {renewed && <p role="status" className="fx-notice">The demo session expired. The dashboard reloads from the synthetic baseline. Review any interrupted edits before submitting again.</p>}
+        {configRequest.loading ? <Loading>Opening FinX workspace…</Loading> : configRequest.error ? <ErrorMessage>{configRequest.error}</ErrorMessage> : page === 'performance' ? <PerformancePage /> : page === 'transactions' ? (
           <CorporateTransactions categories={config.categories} selectMonth={setSelectedMonth} month={month} departments={config.departments} onChange={()=>setRevision(n=>n+1)} refreshKey={revision} />
         ) : Page ? <Page key={page === 'reports' ? month : page} {...shared} /> : null}
       </div>
